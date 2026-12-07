@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+proto/schema/*.json linguist-generated=true
+packages/proto-ts/src/generated.ts linguist-generated=true

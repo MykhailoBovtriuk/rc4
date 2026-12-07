@@ -1,0 +1,131 @@
+{
+  "app-activate-empty": {
+    "code": "INVALID_ARGS",
+    "schemaRejects": true,
+    "message": {
+      "v": 1,
+      "type": "cmd",
+      "id": 1,
+      "action": "app.activate",
+      "args": {
+        "appId": ""
+      }
+    }
+  },
+  "cmd-missing-id": {
+    "code": "INVALID_ARGS",
+    "schemaRejects": false,
+    "message": {
+      "v": 1,
+      "type": "cmd",
+      "action": "media.next"
+    }
+  },
+  "desktop-goto-zero": {
+    "code": "INVALID_ARGS",
+    "schemaRejects": true,
+    "message": {
+      "v": 1,
+      "type": "cmd",
+      "id": 1,
+      "action": "desktop.goto",
+      "args": {
+        "index": 0
+      }
+    }
+  },
+  "pointer-click-triple": {
+    "code": "INVALID_ARGS",
+    "schemaRejects": true,
+    "message": {
+      "v": 1,
+      "type": "cmd",
+      "action": "pointer.click",
+      "args": {
+        "button": "left",
+        "count": 3
+      }
+    }
+  },
+  "power-sleep-unconfirmed": {
+    "code": "INVALID_ARGS",
+    "schemaRejects": false,
+    "message": {
+      "v": 1,
+      "type": "cmd",
+      "id": 1,
+      "action": "power.sleep",
+      "args": {
+        "confirm": false
+      }
+    }
+  },
+  "unknown-action": {
+    "code": "UNSUPPORTED",
+    "schemaRejects": true,
+    "message": {
+      "v": 1,
+      "type": "cmd",
+      "id": 1,
+      "action": "teleport.now"
+    }
+  },
+  "version-2": {
+    "code": "UNSUPPORTED",
+    "schemaRejects": false,
+    "message": {
+      "v": 2,
+      "type": "ping",
+      "t": 1
+    }
+  },
+  "volume-set-above-one": {
+    "code": "INVALID_ARGS",
+    "schemaRejects": true,
+    "message": {
+      "v": 1,
+      "type": "cmd",
+      "id": 1,
+      "action": "volume.set",
+      "args": {
+        "level": 1.0000001
+      }
+    }
+  },
+  "volume-set-no-args": {
+    "code": "INVALID_ARGS",
+    "schemaRejects": true,
+    "message": {
+      "v": 1,
+      "type": "cmd",
+      "id": 1,
+      "action": "volume.set"
+    }
+  },
+  "volume-set-string": {
+    "code": "INVALID_ARGS",
+    "schemaRejects": true,
+    "message": {
+      "v": 1,
+      "type": "cmd",
+      "id": 1,
+      "action": "volume.set",
+      "args": {
+        "level": "0.5"
+      }
+    }
+  },
+  "volume-step-zero": {
+    "code": "INVALID_ARGS",
+    "schemaRejects": false,
+    "message": {
+      "v": 1,
+      "type": "cmd",
+      "id": 1,
+      "action": "volume.step",
+      "args": {
+        "delta": 0
+      }
+    }
+  }
+}

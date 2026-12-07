@@ -1,0 +1,14 @@
+[package]
+name = "rc4-proto"
+description = "rc4 wire protocol: envelope, actions, state pushes and error codes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+thiserror.workspace = true

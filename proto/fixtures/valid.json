@@ -1,0 +1,388 @@
+{
+  "ack": {
+    "v": 1,
+    "type": "ack",
+    "id": 1
+  },
+  "cmd-app.activate": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "app.activate",
+    "args": {
+      "appId": "com.spotify.client"
+    }
+  },
+  "cmd-app.list": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "app.list"
+  },
+  "cmd-app.quit": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "app.quit",
+    "args": {
+      "appId": "com.spotify.client"
+    }
+  },
+  "cmd-browser.tabClose": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "browser.tabClose"
+  },
+  "cmd-browser.tabNew": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "browser.tabNew"
+  },
+  "cmd-browser.tabNext": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "browser.tabNext"
+  },
+  "cmd-browser.tabPrev": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "browser.tabPrev"
+  },
+  "cmd-desktop.goto": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "desktop.goto",
+    "args": {
+      "index": 2
+    }
+  },
+  "cmd-desktop.next": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "desktop.next"
+  },
+  "cmd-desktop.overview": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "desktop.overview"
+  },
+  "cmd-desktop.prev": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "desktop.prev"
+  },
+  "cmd-desktop.showDesktop": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "desktop.showDesktop"
+  },
+  "cmd-display.list": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "display.list"
+  },
+  "cmd-edit.find": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "edit.find"
+  },
+  "cmd-edit.redo": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "edit.redo"
+  },
+  "cmd-edit.save": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "edit.save"
+  },
+  "cmd-edit.undo": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "edit.undo"
+  },
+  "cmd-media.next": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "media.next"
+  },
+  "cmd-media.playPause": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "media.playPause"
+  },
+  "cmd-media.prev": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "media.prev"
+  },
+  "cmd-media.seek": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "media.seek",
+    "args": {
+      "positionMs": 61000
+    }
+  },
+  "cmd-pointer.click": {
+    "v": 1,
+    "type": "cmd",
+    "action": "pointer.click",
+    "args": {
+      "button": "left",
+      "count": 1
+    }
+  },
+  "cmd-pointer.down": {
+    "v": 1,
+    "type": "cmd",
+    "action": "pointer.down",
+    "args": {
+      "button": "left"
+    }
+  },
+  "cmd-pointer.move": {
+    "v": 1,
+    "type": "cmd",
+    "action": "pointer.move",
+    "args": {
+      "dx": 12.5,
+      "dy": -3
+    }
+  },
+  "cmd-pointer.scroll": {
+    "v": 1,
+    "type": "cmd",
+    "action": "pointer.scroll",
+    "args": {
+      "dx": 0,
+      "dy": 40
+    }
+  },
+  "cmd-pointer.up": {
+    "v": 1,
+    "type": "cmd",
+    "action": "pointer.up",
+    "args": {
+      "button": "left"
+    }
+  },
+  "cmd-power.lock": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "power.lock"
+  },
+  "cmd-power.screenOff": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "power.screenOff"
+  },
+  "cmd-power.sleep": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "power.sleep",
+    "args": {
+      "confirm": true
+    }
+  },
+  "cmd-power.wake": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "power.wake"
+  },
+  "cmd-session.forget": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "session.forget"
+  },
+  "cmd-volume.mute": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "volume.mute",
+    "args": {
+      "muted": true
+    }
+  },
+  "cmd-volume.set": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "volume.set",
+    "args": {
+      "level": 0.5
+    }
+  },
+  "cmd-volume.step": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "volume.step",
+    "args": {
+      "delta": 0.05
+    }
+  },
+  "cmd-window.close": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "window.close"
+  },
+  "cmd-window.fullscreen": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "window.fullscreen"
+  },
+  "cmd-window.minimize": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "window.minimize"
+  },
+  "cmd-window.new": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "window.new"
+  },
+  "err-permission": {
+    "v": 1,
+    "type": "err",
+    "id": 4,
+    "code": "PERMISSION",
+    "message": "Accessibility access is off",
+    "permission": "accessibility"
+  },
+  "hello": {
+    "v": 1,
+    "type": "hello",
+    "agentVersion": "0.0.1",
+    "os": "macos",
+    "hostName": "studio-mac",
+    "desktopEnv": null,
+    "capabilities": [
+      "volume",
+      "media",
+      "app",
+      "pointer",
+      "desktop",
+      "power"
+    ]
+  },
+  "ping": {
+    "v": 1,
+    "type": "ping",
+    "t": 1733600000000
+  },
+  "pong": {
+    "v": 1,
+    "type": "pong",
+    "t": 1733600000000
+  },
+  "state-activeApp": {
+    "v": 1,
+    "type": "state",
+    "key": "activeApp",
+    "value": {
+      "appId": "com.spotify.client",
+      "name": "Spotify",
+      "kind": "player"
+    }
+  },
+  "state-apps": {
+    "v": 1,
+    "type": "state",
+    "key": "apps",
+    "value": [
+      {
+        "appId": "com.spotify.client",
+        "name": "Spotify",
+        "iconUrl": "/icons/com.spotify.client.png",
+        "active": true,
+        "kind": "player"
+      },
+      {
+        "appId": "com.apple.Safari",
+        "name": "Safari",
+        "iconUrl": null,
+        "active": false,
+        "kind": "browser"
+      }
+    ]
+  },
+  "state-desktop": {
+    "v": 1,
+    "type": "state",
+    "key": "desktop",
+    "value": {
+      "current": null,
+      "total": null
+    }
+  },
+  "state-displays": {
+    "v": 1,
+    "type": "state",
+    "key": "displays",
+    "value": [
+      {
+        "id": "1",
+        "name": "Built-in Retina Display",
+        "primary": true
+      }
+    ]
+  },
+  "state-nowPlaying": {
+    "v": 1,
+    "type": "state",
+    "key": "nowPlaying",
+    "value": {
+      "title": "Song",
+      "artist": "Artist",
+      "artUrl": null,
+      "playing": true,
+      "positionMs": 12000
+    }
+  },
+  "state-power": {
+    "v": 1,
+    "type": "state",
+    "key": "power",
+    "value": {
+      "locked": false,
+      "screenOn": true
+    }
+  },
+  "state-volume": {
+    "v": 1,
+    "type": "state",
+    "key": "volume",
+    "value": {
+      "level": 0.4,
+      "muted": false
+    }
+  }
+}
