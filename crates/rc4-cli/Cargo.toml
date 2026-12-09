@@ -27,3 +27,6 @@ rc4-proto = { path = "../rc4-proto" }
 rc4-server = { path = "../rc4-server" }
 serde_json.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "signal", "time", "sync"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+rc4-platform-macos = { path = "../rc4-platform-macos" }

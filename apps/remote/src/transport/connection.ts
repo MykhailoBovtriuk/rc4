@@ -11,6 +11,7 @@ import {
   toBase64Url,
 } from '@rc4/crypto-ts';
 import { type ActionName, type Outgoing, encodeCmd } from '@rc4/proto-ts';
+import type { LogLevel } from '../log.ts';
 import type { PairingOffer } from '../pairing/parseHash.ts';
 import { type Identity, type IdentityStore, idbIdentityStore } from '../storage/identity.ts';
 
@@ -41,6 +42,7 @@ export interface ConnectionOptions {
   pairing: PairingOffer | null;
   deviceName: string;
   store?: IdentityStore;
+  log?: (level: LogLevel, message: string) => void;
 }
 
 export interface Connection {
@@ -53,6 +55,8 @@ export interface Connection {
   send(action: ActionName, args?: object): boolean;
   /** Call when the page becomes visible: reconnects at once instead of waiting for backoff. */
   wake(): void;
+  /** Drops a socket that has not opened yet (or a pending retry) and opens a new one now. */
+  reconnect(): void;
   close(): void;
 }
 
@@ -60,6 +64,8 @@ export const MODE_XX = 0x01;
 export const MODE_IK = 0x02;
 export const PING_INTERVAL_MS = 10_000;
 export const IDLE_TIMEOUT_MS = 25_000;
+/** Safari on iOS 18 has been seen to hold a WebSocket about 30 s before its TCP connect. */
+export const CONNECT_TIMEOUT_MS = 45_000;
 const BACKOFF_MS = [500, 1000, 2000, 5000];
 
 export const TEXT_EXPIRED = 'The code has expired, scan a new QR';
@@ -91,6 +97,7 @@ const isPointer = (a: string) => a.startsWith('pointer.');
 export function createConnection(opts: ConnectionOptions): Connection {
   const factory = opts.socketFactory ?? ((url: string) => new WebSocket(url) as unknown as WebSocketLike);
   const store = opts.store ?? idbIdentityStore;
+  const log = opts.log ?? (() => {});
   const stateListeners = new Set<(s: ConnState) => void>();
   const messageListeners = new Set<(m: Outgoing) => void>();
 
@@ -113,14 +120,18 @@ export function createConnection(opts: ConnectionOptions): Connection {
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let pingTimer: ReturnType<typeof setInterval> | null = null;
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
+  let openTimer: ReturnType<typeof setTimeout> | null = null;
 
   function setState(s: ConnState) {
     if (s === state) return;
     state = s;
+    log('info', `state ${s}`);
     for (const cb of stateListeners) cb(s);
   }
 
   function clearTimers() {
+    if (openTimer) clearTimeout(openTimer);
+    openTimer = null;
     if (pingTimer) clearInterval(pingTimer);
     if (idleTimer) clearTimeout(idleTimer);
     pingTimer = null;
@@ -164,11 +175,21 @@ export function createConnection(opts: ConnectionOptions): Connection {
     error = null;
     transport = null;
     setState('connecting');
+    log('info', `open ${opts.url}`);
     const sock = factory(opts.url);
     socket = sock;
     sock.binaryType = 'arraybuffer';
+    openTimer = setTimeout(() => {
+      if (sock !== socket) return;
+      log('warn', `ws did not open in ${CONNECT_TIMEOUT_MS / 1000} s`);
+      sock.close(4000, 'open timeout');
+      onClose(4000);
+    }, CONNECT_TIMEOUT_MS);
     sock.onopen = () => {
       if (sock !== socket) return;
+      if (openTimer) clearTimeout(openTimer);
+      openTimer = null;
+      log('info', 'ws open');
       startHandshake();
     };
     sock.onmessage = (ev) => {
@@ -180,15 +201,19 @@ export function createConnection(opts: ConnectionOptions): Connection {
       }
       try {
         onFrame(bytes);
-      } catch {
+      } catch (e) {
+        log('error', `bad frame: ${e instanceof Error ? e.message : String(e)}`);
         sock.close(4400, 'bad frame');
       }
     };
     sock.onclose = (ev) => {
       if (sock !== socket) return;
+      log(ev.code === 1000 ? 'info' : 'warn', `ws close code=${ev.code}`);
       onClose(ev.code);
     };
-    sock.onerror = () => {};
+    sock.onerror = () => {
+      if (sock === socket) log('error', 'ws error');
+    };
   }
 
   function startHandshake() {
@@ -223,8 +248,12 @@ export function createConnection(opts: ConnectionOptions): Connection {
       const { transport: t, handshakeHash } = hs.split();
       transport = t;
       hs = null;
+      log('info', `handshake done (${mode === MODE_XX ? 'XX' : 'IK'})`);
       if (mode === MODE_XX) {
         code = pairingCode(handshakeHash);
+        // The agent stays silent until a person answers (up to 60 s); its own 4408 ends the wait.
+        if (idleTimer) clearTimeout(idleTimer);
+        idleTimer = null;
         setState('awaitingApproval');
       }
       return;
@@ -233,7 +262,10 @@ export function createConnection(opts: ConnectionOptions): Connection {
     const msg = JSON.parse(dec.decode(transport.decrypt(bytes))) as Outgoing;
     if (msg.type === 'hello') {
       onHello(msg.hostName);
-    } else if (msg.type === 'err' && msg.code === 'PAIRING_EXPIRED') {
+    } else if (msg.type === 'err') {
+      log('warn', `agent error ${msg.code}`);
+    }
+    if (msg.type === 'err' && msg.code === 'PAIRING_EXPIRED') {
       finish('rejected', TEXT_EXPIRED);
       return;
     } else if (msg.type === 'err' && msg.code === 'PAIRING_REJECTED') {
@@ -330,6 +362,17 @@ export function createConnection(opts: ConnectionOptions): Connection {
       if (state !== 'offline') return;
       if (retryTimer) clearTimeout(retryTimer);
       retryTimer = null;
+      open();
+    },
+    reconnect() {
+      if (state !== 'connecting' && state !== 'offline') return;
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = null;
+      const stale = socket;
+      socket = null;
+      clearTimers();
+      stale?.close(4000, 'reconnect');
+      log('info', 'reconnect now');
       open();
     },
     close() {

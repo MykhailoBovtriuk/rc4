@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::extract::{Path, State};
+use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 
@@ -28,6 +29,7 @@ pub(crate) fn router(
         .route("/health", get(health))
         .route("/ws", get(ws::upgrade))
         .route("/assets/{*path}", get(asset))
+        .route("/icons/{file}", get(icon))
         .route("/{file}", get(root_file))
         .with_state(state);
     if let Some(extra) = extra {
@@ -46,6 +48,17 @@ async fn asset(State(s): State<AppState>, Path(path): Path<String>) -> Response 
 
 async fn root_file(State(s): State<AppState>, Path(file): Path<String>) -> Response {
     s.assets.response(&file)
+}
+
+async fn icon(State(s): State<AppState>, Path(file): Path<String>) -> Response {
+    let Some(app_id) = file.strip_suffix(".png").map(str::to_string) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let platform = (s.deps_factory)().platform;
+    match tokio::task::spawn_blocking(move || platform.icon_png(&app_id)).await {
+        Ok(Some(png)) => ([(header::CONTENT_TYPE, "image/png")], png).into_response(),
+        _ => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 async fn health() -> impl IntoResponse {

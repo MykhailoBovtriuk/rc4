@@ -13,6 +13,7 @@ import type { Identity, IdentityStore } from '../src/storage/identity.ts';
 import {
   type ConnState,
   type WebSocketLike,
+  CONNECT_TIMEOUT_MS,
   backoffDelay,
   createConnection,
 } from '../src/transport/connection.ts';
@@ -96,6 +97,7 @@ function memoryStore() {
 
 function setup(opts: { identity?: Identity | null; pairing?: { token: string; fingerprint: string } | null }) {
   const sockets: FakeSocket[] = [];
+  const logs: string[] = [];
   const store = memoryStore();
   const conn = createConnection({
     url: 'ws://desk:47800/ws',
@@ -108,10 +110,11 @@ function setup(opts: { identity?: Identity | null; pairing?: { token: string; fi
     pairing: opts.pairing ?? null,
     deviceName: 'iPhone',
     store,
+    log: (level, message) => logs.push(`${level} ${message}`),
   });
   const states: ConnState[] = [];
   conn.onState((s) => states.push(s));
-  return { conn, sockets, store, states, last: () => sockets[sockets.length - 1]! };
+  return { conn, sockets, store, states, logs, last: () => sockets[sockets.length - 1]! };
 }
 
 const TOKEN = toBase64Url(new Uint8Array(16).fill(9));
@@ -302,6 +305,62 @@ describe('connected session', () => {
     conn.close();
     last().drop(1000);
     vi.advanceTimersByTime(60_000);
+    expect(sockets).toHaveLength(1);
+  });
+});
+
+describe('diagnostics', () => {
+  it('logs the socket lifecycle', () => {
+    const agent = new FakeAgent();
+    const { last, logs } = setup({ pairing: { token: TOKEN, fingerprint: fingerprint(agent.keys.publicKey) } });
+    last().onopen?.();
+    last().drop(1006);
+    expect(logs).toContain('info open ws://desk:47800/ws');
+    expect(logs).toContain('info ws open');
+    expect(logs).toContain('warn ws close code=1006');
+    expect(logs).toContain('info state offline');
+  });
+
+  it('gives up on a socket that never opens and retries', () => {
+    const agent = new FakeAgent();
+    const { sockets, logs, conn } = setup({ pairing: { token: TOKEN, fingerprint: fingerprint(agent.keys.publicKey) } });
+    vi.advanceTimersByTime(CONNECT_TIMEOUT_MS);
+    expect(sockets[0]!.closed).not.toBeNull();
+    expect(conn.state).toBe('offline');
+    expect(logs).toContain(`warn ws did not open in ${CONNECT_TIMEOUT_MS / 1000} s`);
+    vi.advanceTimersByTime(backoffDelay(0));
+    expect(sockets).toHaveLength(2);
+  });
+});
+
+describe('approval wait', () => {
+  it('keeps the socket open while the computer has not answered yet', () => {
+    const agent = new FakeAgent();
+    const { conn, last } = setup({ pairing: { token: TOKEN, fingerprint: fingerprint(agent.keys.publicKey) } });
+    last().onopen?.();
+    agent.accept(last(), { approve: false });
+    expect(conn.state).toBe('awaitingApproval');
+    vi.advanceTimersByTime(59_000);
+    expect(last().closed).toBeNull();
+    expect(conn.state).toBe('awaitingApproval');
+  });
+});
+
+describe('reconnect now', () => {
+  it('replaces a socket that is still connecting', () => {
+    const agent = new FakeAgent();
+    const { sockets, conn } = setup({ pairing: { token: TOKEN, fingerprint: fingerprint(agent.keys.publicKey) } });
+    conn.reconnect();
+    expect(sockets[0]!.closed).not.toBeNull();
+    expect(sockets).toHaveLength(2);
+    expect(conn.state).toBe('connecting');
+  });
+
+  it('leaves an open socket alone', () => {
+    const agent = new FakeAgent();
+    const { sockets, conn, last } = setup({ pairing: { token: TOKEN, fingerprint: fingerprint(agent.keys.publicKey) } });
+    last().onopen?.();
+    conn.reconnect();
     expect(sockets).toHaveLength(1);
   });
 });

@@ -1,0 +1,27 @@
+#![cfg(target_os = "macos")]
+
+mod apps;
+mod audio;
+pub mod chords;
+mod events;
+mod ffi;
+pub mod hotkeys;
+pub mod kind;
+pub mod nowplaying;
+mod platform;
+mod system;
+
+pub use platform::{MacPlatform, capabilities_for};
+
+/// `NSWorkspace` refreshes its running and frontmost apps only through the
+/// main event loop; without it the app list freezes at its first read. Runs
+/// `NSApplication` with no Dock icon. Panics off the main thread; never returns.
+pub fn run_main_loop() -> ! {
+    use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
+    let mtm = objc2::MainThreadMarker::new().expect("run_main_loop must run on the main thread");
+    let app = NSApplication::sharedApplication(mtm);
+    app.setActivationPolicy(NSApplicationActivationPolicy::Prohibited);
+    loop {
+        app.run();
+    }
+}

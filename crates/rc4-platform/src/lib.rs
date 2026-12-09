@@ -33,4 +33,8 @@ pub trait Platform: Send + Sync + 'static {
     fn execute(&self, action: &Action) -> Result<(), PlatformError>;
     fn subscribe(&self) -> broadcast::Receiver<StatePush>;
     fn snapshot(&self) -> Vec<StatePush>;
+    /// PNG served at `/icons/<appId>.png`; `None` answers 404.
+    fn icon_png(&self, _app_id: &str) -> Option<Vec<u8>> {
+        None
+    }
 }

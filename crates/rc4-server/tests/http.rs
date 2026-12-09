@@ -29,6 +29,14 @@ impl Approver for Yes {
 }
 
 async fn start(dir: &tempfile::TempDir, ports: std::ops::RangeInclusive<u16>) -> RunningServer {
+    start_with(dir, ports, Arc::new(FakePlatform::new(vec!["volume.step"]))).await
+}
+
+async fn start_with(
+    dir: &tempfile::TempDir,
+    ports: std::ops::RangeInclusive<u16>,
+    platform: Arc<FakePlatform>,
+) -> RunningServer {
     let remote = dir.path().join("remote");
     std::fs::create_dir_all(remote.join("assets")).unwrap();
     std::fs::write(
@@ -41,7 +49,6 @@ async fn start(dir: &tempfile::TempDir, ports: std::ops::RangeInclusive<u16>) ->
     let keypair = Arc::new(StaticKeypair::generate());
     let devices = Arc::new(FileDeviceStore::open(dir.path().join("devices.json")).unwrap());
     let pairing = Arc::new(PairingManager::new(Arc::new(SystemClock)));
-    let platform = Arc::new(FakePlatform::new(vec!["volume.step"]));
     serve(ServerConfig {
         bind_ip: IpAddr::V4(Ipv4Addr::LOCALHOST),
         port_range: ports,
@@ -194,4 +201,25 @@ async fn binary_garbage_closes_4400() {
         panic!("expected close")
     };
     assert_eq!(frame.code, CloseCode::from(4400));
+}
+
+#[tokio::test]
+async fn icons_are_served_from_the_platform() {
+    let dir = tempfile::tempdir().unwrap();
+    let platform = Arc::new(FakePlatform::new(vec![]));
+    platform.set_icon("com.x", vec![0x89, b'P', b'N', b'G']);
+    let server = start_with(&dir, 47990..=47999, platform).await;
+    let base = format!("http://{}", server.local_addr);
+    let r = reqwest::get(format!("{base}/icons/com.x.png"))
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 200);
+    assert_eq!(header(&r, "content-type"), "image/png");
+    assert_eq!(r.bytes().await.unwrap().as_ref(), &[0x89, b'P', b'N', b'G']);
+    let missing = reqwest::get(format!("{base}/icons/com.y.png"))
+        .await
+        .unwrap();
+    assert_eq!(missing.status(), 404);
+    let not_png = reqwest::get(format!("{base}/icons/com.x")).await.unwrap();
+    assert_eq!(not_png.status(), 404);
 }

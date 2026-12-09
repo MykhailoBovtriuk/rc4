@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::mem::discriminant;
 use std::sync::Mutex;
 
@@ -19,6 +20,7 @@ struct Inner {
     fail_next: Option<PlatformError>,
     volume: VolumeState,
     snapshot: Vec<StatePush>,
+    icons: HashMap<String, Vec<u8>>,
 }
 
 impl FakePlatform {
@@ -34,6 +36,7 @@ impl FakePlatform {
                 executed: Vec::new(),
                 fail_next: None,
                 snapshot: vec![StatePush::Volume(volume.clone())],
+                icons: HashMap::new(),
                 volume,
             }),
         }
@@ -47,6 +50,10 @@ impl FakePlatform {
         let mut inner = self.lock();
         record(&mut inner.snapshot, state.clone());
         let _ = self.tx.send(state);
+    }
+
+    pub fn set_icon(&self, app_id: &str, png: Vec<u8>) {
+        self.lock().icons.insert(app_id.to_string(), png);
     }
 
     pub fn fail_next(&self, error: PlatformError) {
@@ -109,5 +116,9 @@ impl Platform for FakePlatform {
 
     fn snapshot(&self) -> Vec<StatePush> {
         self.lock().snapshot.clone()
+    }
+
+    fn icon_png(&self, app_id: &str) -> Option<Vec<u8>> {
+        self.lock().icons.get(app_id).cloned()
     }
 }

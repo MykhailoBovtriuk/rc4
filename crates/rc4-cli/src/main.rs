@@ -37,6 +37,7 @@ enum Command {
 #[derive(clap::Args)]
 struct ServeArgs {
     /// Use a fake platform that only records actions (needs the `fake` build feature).
+    /// Without it the real adapter of this OS runs (macOS only so far).
     #[arg(long)]
     fake: bool,
     /// Approve every pairing request without asking. For automated tests only.
@@ -56,16 +57,60 @@ struct ServeArgs {
     bind: IpAddr,
 }
 
-#[tokio::main]
-async fn main() -> ExitCode {
+fn main() -> ExitCode {
     let Command::Serve(args) = Cli::parse().command;
-    match serve(args).await {
+    #[cfg(target_os = "macos")]
+    if !args.fake {
+        let platform = mac_platform();
+        std::thread::spawn(move || {
+            let code = run(args, (platform, None));
+            std::process::exit(if code == ExitCode::SUCCESS { 0 } else { 1 });
+        });
+        rc4_platform_macos::run_main_loop();
+    }
+    if !args.fake {
+        eprintln!("rc4: there is no adapter for this OS yet; run with --fake");
+        return ExitCode::FAILURE;
+    }
+    if !cfg!(feature = "fake") {
+        eprintln!("rc4: this build has no fake platform; rebuild with `--features fake`");
+        return ExitCode::FAILURE;
+    }
+    run(args, fake_platform())
+}
+
+fn run(args: ServeArgs, platform: PlatformParts) -> ExitCode {
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("rc4: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    match runtime.block_on(serve(args, platform)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("rc4: {e}");
             ExitCode::FAILURE
         }
     }
+}
+
+#[cfg(target_os = "macos")]
+fn mac_platform() -> Arc<dyn Platform> {
+    use rc4_platform_macos::MacPlatform;
+    if !MacPlatform::accessibility_trusted() {
+        eprintln!(
+            "Accessibility is off: the trackpad, keys, media keys and lock will answer PERMISSION.\n\
+             Turn it on for the app that runs rc4 in System Settings → Privacy & Security → \
+             Accessibility, then try again (no restart needed)."
+        );
+        MacPlatform::request_accessibility();
+    }
+    Arc::new(MacPlatform::new())
 }
 
 struct AutoApprover;
@@ -81,9 +126,27 @@ impl Approver for AutoApprover {
     }
 }
 
-#[derive(Default)]
+/// One thread owns stdin for the whole run. Reading it per prompt left a blocked read behind
+/// every prompt that timed out, and that read swallowed the answer to the next prompt.
 struct StdinApprover {
-    one_at_a_time: tokio::sync::Mutex<()>,
+    lines: tokio::sync::Mutex<tokio::sync::mpsc::UnboundedReceiver<String>>,
+}
+
+impl StdinApprover {
+    fn new() -> Self {
+        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+        std::thread::spawn(move || {
+            for line in std::io::stdin().lock().lines() {
+                let Ok(line) = line else { break };
+                if tx.send(line).is_err() {
+                    break;
+                }
+            }
+        });
+        Self {
+            lines: tokio::sync::Mutex::new(rx),
+        }
+    }
 }
 
 impl Approver for StdinApprover {
@@ -93,21 +156,29 @@ impl Approver for StdinApprover {
         code: &'a str,
     ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
         Box::pin(async move {
-            let _turn = self.one_at_a_time.lock().await;
-            let prompt = format!("Connect {device_name}? Code {code} [y/N] ");
-            tokio::task::spawn_blocking(move || {
-                print!("{prompt}");
-                let _ = std::io::stdout().flush();
-                let mut line = String::new();
-                if std::io::stdin().lock().read_line(&mut line).is_err() {
-                    return false;
+            let mut lines = self.lines.lock().await;
+            while lines.try_recv().is_ok() {}
+            print!("{device_name} wants to connect. Type the code shown on the phone: ");
+            let _ = std::io::stdout().flush();
+            let typed = lines.recv().await;
+            let ok = typed.is_some_and(|t| code_matches(&t, code));
+            println!(
+                "{}",
+                if ok {
+                    "Connected."
+                } else {
+                    "Wrong code, refused."
                 }
-                matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes")
-            })
-            .await
-            .unwrap_or(false)
+            );
+            ok
         })
     }
+}
+
+/// Typing the code, instead of answering y/n, makes the person actually compare the two screens.
+fn code_matches(typed: &str, code: &str) -> bool {
+    let digits: String = typed.chars().filter(|c| !c.is_whitespace()).collect();
+    digits == code
 }
 
 fn current_os() -> Os {
@@ -139,18 +210,10 @@ fn fake_platform() -> PlatformParts {
 
 #[cfg(not(feature = "fake"))]
 fn fake_platform() -> PlatformParts {
-    unreachable!("checked in serve")
+    unreachable!("checked in main")
 }
 
-async fn serve(args: ServeArgs) -> Result<(), String> {
-    if !args.fake {
-        return Err("there is no adapter for this OS yet; run with --fake".into());
-    }
-    if !cfg!(feature = "fake") {
-        return Err("this build has no fake platform; rebuild with `--features fake`".into());
-    }
-    let (platform, extra_routes) = fake_platform();
-
+async fn serve(args: ServeArgs, (platform, extra_routes): PlatformParts) -> Result<(), String> {
     let data_dir = match args.data_dir {
         Some(d) => d,
         None => dirs::config_dir()
@@ -172,7 +235,7 @@ async fn serve(args: ServeArgs) -> Result<(), String> {
         );
         Arc::new(AutoApprover)
     } else {
-        Arc::new(StdinApprover::default())
+        Arc::new(StdinApprover::new())
     };
     let agent_name = gethostname::gethostname().to_string_lossy().into_owned();
 
@@ -253,4 +316,18 @@ fn print_offer(urls: &[String], token: &str, fingerprint: &str) {
         let _ = writeln!(out, "RC4_URL {first}");
     }
     let _ = out.flush();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::code_matches;
+
+    #[test]
+    fn only_the_exact_code_approves() {
+        assert!(code_matches("4577", "4577"));
+        assert!(code_matches(" 45 77\n", "4577"));
+        assert!(!code_matches("y", "4577"));
+        assert!(!code_matches("4578", "4577"));
+        assert!(!code_matches("", "4577"));
+    }
 }
