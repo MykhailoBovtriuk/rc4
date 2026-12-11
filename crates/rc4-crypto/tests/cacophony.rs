@@ -1,3 +1,4 @@
+#![allow(clippy::unwrap_used)]
 use rc4_crypto::testing::{Role, handshake_with_fixed_keys};
 use serde::Deserialize;
 

@@ -1,4 +1,5 @@
 #![cfg(target_os = "macos")]
+#![allow(clippy::unwrap_used)]
 
 use rc4_platform_macos::capabilities_for;
 use rc4_platform_macos::chords::{CMD, CTRL, Chord, FN, SHIFT, chord_for};
@@ -52,16 +53,19 @@ fn missing_entries_fall_back_to_the_macos_defaults() {
 }
 
 #[test]
-fn disabled_space_shortcuts_are_not_offered() {
+fn arrows_are_always_offered_goto_needs_its_shortcuts() {
     let h = SpaceHotkeys {
         left: None,
         ..SpaceHotkeys::default()
     };
     let caps = capabilities_for(&h);
-    assert!(!caps.contains(&"desktop.prev"));
+    assert!(caps.contains(&"desktop.prev"));
     assert!(caps.contains(&"desktop.next"));
     assert!(!caps.contains(&"desktop.goto"));
     assert!(!caps.contains(&"session.forget"));
+    assert!(!caps.contains(&"power.lock"));
+    assert!(!caps.contains(&"power.sleep"));
+    assert!(caps.contains(&"power.screenOff"));
     assert!(caps.contains(&"desktop.overview"));
 }
 

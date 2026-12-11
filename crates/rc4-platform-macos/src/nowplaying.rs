@@ -78,6 +78,15 @@ pub fn seek(running: &[String], position_ms: u64) -> bool {
         })
 }
 
+pub fn pause(running: &[String]) {
+    for app in [SPOTIFY, MUSIC]
+        .into_iter()
+        .filter(|app| running.iter().any(|r| r == app))
+    {
+        run_osascript(&format!("tell application id \"{app}\" to pause"));
+    }
+}
+
 pub fn run_osascript(source: &str) -> Option<String> {
     run_with_timeout(Command::new("/usr/bin/osascript").args(["-e", source]))
 }

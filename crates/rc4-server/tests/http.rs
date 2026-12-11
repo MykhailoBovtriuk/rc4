@@ -1,6 +1,5 @@
-use std::future::Future;
+#![allow(clippy::unwrap_used)]
 use std::net::{IpAddr, Ipv4Addr};
-use std::pin::Pin;
 use std::sync::Arc;
 
 use futures_util::{SinkExt, StreamExt};
@@ -19,12 +18,8 @@ use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 struct Yes;
 
 impl Approver for Yes {
-    fn approve<'a>(
-        &'a self,
-        _: &'a str,
-        _: &'a str,
-    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
-        Box::pin(async { true })
+    fn show_code(&self, _: &str, _: &str) -> bool {
+        false
     }
 }
 
@@ -70,10 +65,7 @@ async fn start_with(
 }
 
 fn header<'a>(r: &'a reqwest::Response, name: &str) -> &'a str {
-    r.headers()
-        .get(name)
-        .map(|v| v.to_str().unwrap())
-        .unwrap_or("")
+    r.headers().get(name).map_or("", |v| v.to_str().unwrap())
 }
 
 #[tokio::test]

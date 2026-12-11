@@ -40,7 +40,7 @@ pub async fn bind_first(ip: IpAddr, ports: RangeInclusive<u16>) -> io::Result<Tc
     for port in ports.clone() {
         match TcpListener::bind((ip, port)).await {
             Ok(l) => return Ok(l),
-            Err(e) if e.kind() == io::ErrorKind::AddrInUse => continue,
+            Err(e) if e.kind() == io::ErrorKind::AddrInUse => {}
             Err(e) => return Err(e),
         }
     }
@@ -74,14 +74,14 @@ pub async fn serve(cfg: ServerConfig) -> io::Result<RunningServer> {
     })
 }
 
-fn lan_urls(bind_ip: IpAddr, port: u16) -> Vec<String> {
+pub fn lan_urls(bind_ip: IpAddr, port: u16) -> Vec<String> {
     let ips: Vec<IpAddr> = if bind_ip.is_unspecified() {
         if_addrs::get_if_addrs()
             .unwrap_or_default()
             .into_iter()
             .filter(|i| !i.is_loopback())
             .map(|i| i.ip())
-            .filter(|ip| ip.is_ipv4())
+            .filter(std::net::IpAddr::is_ipv4)
             .collect()
     } else {
         vec![bind_ip]

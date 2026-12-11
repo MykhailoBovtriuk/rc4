@@ -10,13 +10,13 @@ use rc4_proto::{DisplayInfo, PowerState};
 use crate::ffi;
 use crate::nowplaying::run_with_timeout;
 
-const MISSION_CONTROL: &str =
-    "/System/Applications/Mission Control.app/Contents/MacOS/Mission Control";
+// macOS kills Mission Control (SIGKILL) when it is not started through LaunchServices.
+const MISSION_CONTROL_ID: &str = "com.apple.exposelauncher";
 
 pub fn displays() -> Vec<DisplayInfo> {
     let mut ids = [0u32; 16];
     let mut count = 0u32;
-    let err = unsafe { CGGetActiveDisplayList(ids.len() as u32, ids.as_mut_ptr(), &mut count) };
+    let err = unsafe { CGGetActiveDisplayList(ids.len() as u32, ids.as_mut_ptr(), &raw mut count) };
     if err.0 != 0 {
         return Vec::new();
     }
@@ -67,7 +67,7 @@ pub fn wake() -> Result<(), PlatformError> {
         ffi::IOPMAssertionDeclareUserActivity(
             CFRetained::as_ptr(&name).as_ptr().cast(),
             ffi::kIOPMUserActiveLocal,
-            &mut id,
+            &raw mut id,
         )
     };
     if code == 0 {
@@ -85,9 +85,12 @@ pub fn pmset(arg: &str) -> Result<(), PlatformError> {
 
 /// The Mission Control binary takes `1` for «show desktop»; it needs no shortcut.
 pub fn mission_control(arg: Option<&str>) -> Result<(), PlatformError> {
-    let mut cmd = Command::new(MISSION_CONTROL);
-    cmd.args(arg)
-        .stdin(Stdio::null())
+    let mut cmd = Command::new("/usr/bin/open");
+    cmd.args(["-b", MISSION_CONTROL_ID]);
+    if let Some(arg) = arg {
+        cmd.args(["--args", arg]);
+    }
+    cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let mut child = cmd

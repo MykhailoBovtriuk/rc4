@@ -60,12 +60,49 @@ impl SpaceHotkeys {
             .arg(&path)
             .output();
         match output {
-            Ok(o) if o.status.success() => serde_json::from_slice(&o.stdout)
-                .map(|v| Self::parse(&v))
-                .unwrap_or_default(),
+            Ok(o) if o.status.success() => {
+                serde_json::from_slice(&o.stdout).map_or_default(|v| Self::parse(&v))
+            }
             _ => Self::default(),
         }
     }
+}
+
+/// Turns on Ctrl+←/→ for «Move left/right a space» when they are off, so
+/// switching desktops works without a trip to System Settings. Returns whether
+/// anything was changed.
+pub fn enable_arrows(current: &SpaceHotkeys) -> bool {
+    let missing: Vec<(&str, u16)> = [
+        (MOVE_LEFT, ARROW_LEFT, current.left.is_none()),
+        (MOVE_RIGHT, ARROW_RIGHT, current.right.is_none()),
+    ]
+    .into_iter()
+    .filter(|(_, _, off)| *off)
+    .map(|(id, key, _)| (id, key))
+    .collect();
+    if missing.is_empty() {
+        return false;
+    }
+    for (id, key) in missing {
+        let entry = format!(
+            "<dict><key>enabled</key><true/><key>value</key><dict>\
+             <key>parameters</key><array><integer>65535</integer>\
+             <integer>{key}</integer><integer>{}</integer></array>\
+             <key>type</key><string>standard</string></dict></dict>",
+            CTRL | FN
+        );
+        let _ = Command::new("/usr/bin/defaults")
+            .args(["write", "com.apple.symbolichotkeys", "AppleSymbolicHotKeys"])
+            .args(["-dict-add", id, &entry])
+            .status();
+    }
+    // Without this the WindowServer only picks the new shortcuts up at the next login.
+    let _ = Command::new(
+        "/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings",
+    )
+    .arg("-u")
+    .status();
+    true
 }
 
 fn entry_chord(entry: &Value) -> Option<Chord> {

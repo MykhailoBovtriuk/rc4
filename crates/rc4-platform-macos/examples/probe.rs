@@ -1,3 +1,4 @@
+#![allow(clippy::unwrap_used)]
 //! Manual check on a real Mac:
 //! `cargo run -p rc4-platform-macos --example probe -- state`
 //! `cargo run -p rc4-platform-macos --example probe -- watch 10`

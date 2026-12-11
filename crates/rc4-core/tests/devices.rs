@@ -1,3 +1,4 @@
+#![allow(clippy::unwrap_used)]
 use std::sync::Arc;
 
 use rc4_core::devices::{DeviceRecord, DeviceStore, FileDeviceStore};
@@ -18,7 +19,7 @@ fn add_list_remove_survive_reopen() {
     let path = dir.path().join("devices.json");
     {
         let store = FileDeviceStore::open(&path).unwrap();
-        assert!(store.list().is_empty());
+        assert_eq!(store.list(), [] as [rc4_core::devices::DeviceRecord; 0]);
         store.add(record(1, "iPhone")).unwrap();
         store.add(record(2, "Android")).unwrap();
         store.touch(&[1; 32], 5_000).unwrap();

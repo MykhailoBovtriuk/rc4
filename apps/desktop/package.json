@@ -1,0 +1,29 @@
+{
+  "name": "@rc4/desktop",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "tauri": "tauri",
+    "app": "tauri build --bundles app && sh scripts/sign-local.sh",
+    "app:test": "tauri build --debug --bundles app --features fake --config \"{\\\"identifier\\\":\\\"io.github.mykhailobovtriuk.rc4.test\\\",\\\"productName\\\":\\\"rc4 test\\\"}\""
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@tauri-apps/cli": "2.13.0",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@tauri-apps/api": "2.13.0",
+    "preact": "^11.3.0"
+  }
+}

@@ -9,14 +9,14 @@ import {
   toBase64Url,
 } from '@rc4/crypto-ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Identity, IdentityStore } from '../src/storage/identity.ts';
+import type { Identity, IdentityStore } from '../src/lib/storage/identity.ts';
 import {
   type ConnState,
   type WebSocketLike,
   CONNECT_TIMEOUT_MS,
   backoffDelay,
   createConnection,
-} from '../src/transport/connection.ts';
+} from '../src/lib/transport/connection.ts';
 
 const dec = new TextDecoder();
 const enc = new TextEncoder();
@@ -362,5 +362,43 @@ describe('reconnect now', () => {
     last().onopen?.();
     conn.reconnect();
     expect(sockets).toHaveLength(1);
+  });
+});
+
+describe('forget', () => {
+  it('sends session.forget, clears the identity and does not reconnect', async () => {
+    const agent = new FakeAgent();
+    const { conn, last, store, sockets } = setup({
+      pairing: { token: TOKEN, fingerprint: fingerprint(agent.keys.publicKey) },
+    });
+    last().onopen?.();
+    agent.accept(last());
+    expect(conn.state).toBe('connected');
+    await vi.runAllTicks();
+    const socket = last();
+    conn.forget();
+    expect(agent.readJson(socket)).toMatchObject({ type: 'cmd', action: 'session.forget' });
+    await vi.runAllTicks();
+    expect(store.cleared).toBe(1);
+    expect(conn.state).toBe('needsPairing');
+    expect(socket.closed).not.toBeNull();
+    vi.advanceTimersByTime(60_000);
+    expect(sockets).toHaveLength(1);
+  });
+});
+
+describe('confirmCode', () => {
+  it('sends the code typed on the phone only when it matches this handshake', async () => {
+    const agent = new FakeAgent();
+    const { conn, last } = setup({ pairing: { token: TOKEN, fingerprint: fingerprint(agent.keys.publicKey) } });
+    last().onopen?.();
+    agent.accept(last(), { approve: false });
+    expect(conn.state).toBe('awaitingApproval');
+    const code = pairingCode(agent.hash!);
+    const wrong = code === '0000' ? '1111' : '0000';
+    expect(conn.confirmCode(wrong)).toBe(false);
+    expect(last().sent).toEqual([]);
+    expect(conn.confirmCode(` ${code} `)).toBe(true);
+    expect(agent.readJson(last())).toEqual({ code });
   });
 });

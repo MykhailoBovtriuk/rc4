@@ -1,3 +1,4 @@
+#![allow(clippy::unwrap_used)]
 use rc4_crypto::{CryptoError, Handshake, Pattern, StaticKeypair, Transport};
 
 fn xx_pair() -> (Transport, Transport, [u8; 32], [u8; 32]) {

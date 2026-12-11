@@ -14,8 +14,8 @@ struct Bucket {
 impl Bucket {
     fn new(per_sec: u32, now: u64) -> Self {
         Self {
-            capacity: per_sec as f64,
-            tokens: per_sec as f64,
+            capacity: f64::from(per_sec),
+            tokens: f64::from(per_sec),
             last_ms: now,
         }
     }

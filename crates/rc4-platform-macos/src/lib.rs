@@ -1,4 +1,9 @@
 #![cfg(target_os = "macos")]
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "FFI values (counts, pixels, volumes) are bounded by the OS APIs that return them"
+)]
 
 mod apps;
 mod audio;
@@ -7,7 +12,9 @@ mod events;
 mod ffi;
 pub mod hotkeys;
 pub mod kind;
+pub mod menu;
 pub mod nowplaying;
+pub mod permissions;
 mod platform;
 mod system;
 

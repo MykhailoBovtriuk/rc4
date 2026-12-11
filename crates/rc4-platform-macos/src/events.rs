@@ -18,7 +18,7 @@ pub fn accessibility_trusted() -> bool {
 
 /// Shows the system dialog that opens Privacy & Security → Accessibility.
 pub fn request_accessibility_prompt() -> bool {
-    let key: &CFString = unsafe { &*(ffi::kAXTrustedCheckOptionPrompt as *const CFString) };
+    let key: &CFString = unsafe { &*ffi::kAXTrustedCheckOptionPrompt.cast::<CFString>() };
     let options = CFDictionary::from_slices(&[key], &[CFBoolean::new(true)]);
     unsafe { ffi::AXIsProcessTrustedWithOptions(CFRetained::as_ptr(&options).as_ptr().cast()) != 0 }
 }
@@ -46,7 +46,19 @@ pub fn post_chord(chord: Chord) -> Result<(), PlatformError> {
         }
         post(event)?;
     }
-    Ok(())
+    release_modifiers()
+}
+
+/// Flags set on a posted key event stay in the system modifier state after the
+/// key goes up, so the next click would arrive as Ctrl- or Cmd-click
+/// (Ctrl-click opens the context menu).
+fn release_modifiers() -> Result<(), PlatformError> {
+    let event = CGEvent::new(None);
+    if let Some(e) = &event {
+        CGEvent::set_type(Some(e), CGEventType::FlagsChanged);
+        CGEvent::set_flags(Some(e), CGEventFlags(0));
+    }
+    post(event)
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -93,7 +105,7 @@ fn current_location() -> CGPoint {
 fn displays_union() -> Option<CGRect> {
     let mut ids = [0u32; 16];
     let mut count = 0u32;
-    let err = unsafe { CGGetActiveDisplayList(ids.len() as u32, ids.as_mut_ptr(), &mut count) };
+    let err = unsafe { CGGetActiveDisplayList(ids.len() as u32, ids.as_mut_ptr(), &raw mut count) };
     if err.0 != 0 || count == 0 {
         return None;
     }
@@ -165,17 +177,25 @@ fn mouse(
 ) -> Result<(), PlatformError> {
     let event = CGEvent::new_mouse_event(None, kind, at, cg_button(button));
     if let Some(e) = &event {
+        CGEvent::set_flags(Some(e), CGEventFlags(0));
         CGEvent::set_integer_value_field(Some(e), CGEventField::MouseEventClickState, click_state);
     }
     post(event)
 }
 
+#[allow(
+    clippy::unused_self,
+    reason = "every pointer action goes through Pointer, even the stateless ones"
+)]
 impl Pointer {
     pub fn move_by(&self, dx: f64, dy: f64) -> Result<(), PlatformError> {
         ensure_trusted()?;
         let here = current_location();
         let to = clamp(CGPoint::new(here.x + dx, here.y + dy));
-        let held = *self.held.lock().unwrap_or_else(|e| e.into_inner());
+        let held = *self
+            .held
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         match held {
             Some(b) => mouse(drag_type(b), to, b, 1),
             None => mouse(CGEventType::MouseMoved, to, Button::Left, 0),
@@ -207,13 +227,19 @@ impl Pointer {
 
     pub fn down(&self, button: Button) -> Result<(), PlatformError> {
         ensure_trusted()?;
-        *self.held.lock().unwrap_or_else(|e| e.into_inner()) = Some(button);
+        *self
+            .held
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(button);
         mouse(down_type(button), current_location(), button, 1)
     }
 
     pub fn up(&self, button: Button) -> Result<(), PlatformError> {
         ensure_trusted()?;
-        *self.held.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *self
+            .held
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
         mouse(up_type(button), current_location(), button, 1)
     }
 }

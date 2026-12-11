@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::mem::discriminant;
 use std::sync::Mutex;
 
-use rc4_proto::{Action, StatePush, VolumeState};
+use rc4_proto::{Action, ActiveApp, PowerState, StatePush, VolumeState};
 use tokio::sync::broadcast;
 
 use crate::{Platform, PlatformError};
@@ -61,7 +61,9 @@ impl FakePlatform {
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
-        self.inner.lock().unwrap_or_else(|e| e.into_inner())
+        self.inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 }
 
@@ -73,6 +75,28 @@ fn record(snapshot: &mut Vec<StatePush>, state: StatePush) {
         Some(slot) => *slot = state,
         None => snapshot.push(state),
     }
+}
+
+fn activate(snapshot: &[StatePush], app_id: &str) -> Vec<StatePush> {
+    let Some(mut apps) = snapshot.iter().find_map(|s| match s {
+        StatePush::Apps(a) => Some(a.clone()),
+        _ => None,
+    }) else {
+        return Vec::new();
+    };
+    let Some(target) = apps.iter().find(|a| a.app_id == app_id) else {
+        return Vec::new();
+    };
+    let active = ActiveApp {
+        app_id: target.app_id.clone(),
+        name: target.name.clone(),
+        kind: target.kind,
+        actions: None,
+    };
+    for a in &mut apps {
+        a.active = a.app_id == app_id;
+    }
+    vec![StatePush::Apps(apps), StatePush::ActiveApp(active)]
 }
 
 impl Platform for FakePlatform {
@@ -106,6 +130,25 @@ impl Platform for FakePlatform {
             let state = StatePush::Volume(v);
             record(&mut inner.snapshot, state.clone());
             let _ = self.tx.send(state);
+        }
+        let screen_on = match action {
+            Action::PowerScreenOff => Some(false),
+            Action::PowerWake => Some(true),
+            _ => None,
+        };
+        if let Some(screen_on) = screen_on {
+            let state = StatePush::Power(PowerState {
+                locked: false,
+                screen_on,
+            });
+            record(&mut inner.snapshot, state.clone());
+            let _ = self.tx.send(state);
+        }
+        if let Action::AppActivate { app_id } = action {
+            for state in activate(&inner.snapshot, app_id) {
+                record(&mut inner.snapshot, state.clone());
+                let _ = self.tx.send(state);
+            }
         }
         Ok(())
     }

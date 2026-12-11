@@ -1,22 +1,18 @@
-use std::future::Future;
-use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
-use rc4_crypto::{Handshake, Pattern, StaticKeypair, Transport, pairing_code};
+use rc4_crypto::{Handshake, StaticKeypair, Transport};
 use rc4_platform::Platform;
-use rc4_proto::{
-    ALL_ACTIONS, Action, ErrorCode, ErrorMsg, Hello, Incoming, Os, Outgoing, StatePush,
-    decode_incoming,
-};
-use serde::Deserialize;
+use rc4_proto::{ErrorCode, ErrorMsg, Os, Outgoing, StatePush};
 
-use crate::b64;
 use crate::clock::Clock;
-use crate::devices::{DeviceRecord, DeviceStore};
-use crate::dispatch;
+use crate::devices::DeviceStore;
 use crate::pairing::PairingManager;
 use crate::ratelimit::RateLimiter;
+
+mod approval;
+mod connected;
+mod handshake;
 
 /// The first frame starts with one byte that picks the handshake; it is not part of the
 /// Noise message.
@@ -30,16 +26,25 @@ pub const CLOSE_PAIRING_FAILED: u16 = 4403;
 pub const CLOSE_TIMEOUT: u16 = 4408;
 pub const CLOSE_RATE_LIMITED: u16 = 4429;
 
+/// How long the person has to type the computer's code on the phone.
 pub const APPROVAL_TIMEOUT: Duration = Duration::from_secs(60);
 pub const MAX_DEVICE_NAME_CHARS: usize = 64;
+/// A phone that sends no command and does not reconnect for this long must scan the QR again.
+pub const SESSION_TTL_MS: u64 = 8 * 3_600_000;
+/// `last_seen` is written at most this often, so trackpad moves do not rewrite the file.
+const TOUCH_EVERY_MS: u64 = 60_000;
 const DEFAULT_DEVICE_NAME: &str = "Phone";
 
+/// The computer shows the 4-digit code and the person types it on the phone, so only a phone
+/// that shares this handshake (no one in the middle) can answer with the same code.
 pub trait Approver: Send + Sync {
-    fn approve<'a>(
-        &'a self,
-        device_name: &'a str,
-        code: &'a str,
-    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>>;
+    /// Returns whether the phone must send `code` back; `false` accepts at once (tests only).
+    fn show_code(&self, device_name: &str, code: &str) -> bool;
+    fn finished(&self, _device_name: &str, _accepted: bool) {}
+    fn connected(&self, _key: &[u8; 32], _device_name: &str) {}
+    fn disconnected(&self, _key: &[u8; 32]) {}
+    /// The person tapped «Disconnect» on the phone.
+    fn forgotten(&self, _device_name: &str) {}
 }
 
 pub struct SessionDeps {
@@ -62,19 +67,18 @@ pub enum SessionOutput {
 enum State {
     Start,
     AwaitingXxFinal(Box<Handshake>),
+    AwaitingCode {
+        transport: Box<Transport>,
+        phone: [u8; 32],
+        name: String,
+        code: String,
+    },
     Connected {
         transport: Box<Transport>,
         device: [u8; 32],
         limiter: RateLimiter,
     },
     Closed,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct PairRequest {
-    token: String,
-    device_name: String,
 }
 
 pub struct Session {
@@ -100,6 +104,34 @@ impl Session {
         matches!(self.state, State::Start | State::AwaitingXxFinal(_))
     }
 
+    /// The phone has finished the handshake and the person has to type the computer's code on it.
+    pub fn is_awaiting_code(&self) -> bool {
+        matches!(self.state, State::AwaitingCode { .. })
+    }
+
+    /// Called by the server when nobody typed the code within [`APPROVAL_TIMEOUT`].
+    pub fn approval_timed_out(&mut self) -> Vec<SessionOutput> {
+        match std::mem::replace(&mut self.state, State::Closed) {
+            State::AwaitingCode {
+                mut transport,
+                name,
+                ..
+            } => {
+                self.deps.approver.finished(&name, false);
+                let err = ErrorMsg::new(
+                    None,
+                    ErrorCode::PairingRejected,
+                    "nobody confirmed the connection in time",
+                );
+                refuse(&mut transport, err, CLOSE_TIMEOUT, "approval timed out")
+            }
+            other => {
+                self.state = other;
+                Vec::new()
+            }
+        }
+    }
+
     pub fn device_key(&self) -> Option<[u8; 32]> {
         match &self.state {
             State::Connected { device, .. } => Some(*device),
@@ -110,7 +142,13 @@ impl Session {
     pub async fn on_frame(&mut self, frame: &[u8]) -> Vec<SessionOutput> {
         match std::mem::replace(&mut self.state, State::Closed) {
             State::Start => self.on_first(frame),
-            State::AwaitingXxFinal(hs) => self.on_xx_final(*hs, frame).await,
+            State::AwaitingXxFinal(hs) => self.on_xx_final(*hs, frame),
+            State::AwaitingCode {
+                transport,
+                phone,
+                name,
+                code,
+            } => self.on_code(*transport, phone, &name, &code, frame),
             State::Connected {
                 mut transport,
                 device,
@@ -119,7 +157,9 @@ impl Session {
                 let out = self
                     .on_connected(&mut transport, &device, &mut limiter, frame)
                     .await;
-                if !matches!(out.last(), Some(SessionOutput::Close(..))) {
+                if matches!(out.last(), Some(SessionOutput::Close(..))) {
+                    self.deps.approver.disconnected(&device);
+                } else {
                     self.state = State::Connected {
                         transport,
                         device,
@@ -140,235 +180,17 @@ impl Session {
             _ => None,
         }
     }
+}
 
-    fn on_first(&mut self, frame: &[u8]) -> Vec<SessionOutput> {
-        let Some((&mode, msg)) = frame.split_first() else {
-            return close(CLOSE_BAD_FRAME, "empty frame");
-        };
-        match mode {
-            MODE_XX => self.start_xx(msg),
-            MODE_IK => self.start_ik(msg),
-            _ => close(CLOSE_BAD_FRAME, "unknown handshake mode"),
+impl Drop for Session {
+    fn drop(&mut self) {
+        if let State::Connected { device, .. } = &self.state {
+            self.deps.approver.disconnected(device);
         }
-    }
-
-    fn start_xx(&mut self, msg1: &[u8]) -> Vec<SessionOutput> {
-        let Ok(mut hs) = Handshake::responder(Pattern::Xx, &self.deps.keypair) else {
-            return close(CLOSE_BAD_FRAME, "handshake setup failed");
-        };
-        if hs.read(msg1).is_err() {
-            return close(CLOSE_BAD_FRAME, "bad handshake message");
-        }
-        let info = serde_json::json!({
-            "agentName": self.deps.agent_name,
-            "os": self.deps.os,
-        });
-        match hs.write(info.to_string().as_bytes()) {
-            Ok(msg2) => {
-                self.state = State::AwaitingXxFinal(Box::new(hs));
-                vec![SessionOutput::Send(msg2)]
-            }
-            Err(_) => close(CLOSE_BAD_FRAME, "handshake failed"),
-        }
-    }
-
-    async fn on_xx_final(&mut self, mut hs: Handshake, msg3: &[u8]) -> Vec<SessionOutput> {
-        let Ok(payload) = hs.read(msg3) else {
-            return close(CLOSE_BAD_FRAME, "bad handshake message");
-        };
-        let (Some(phone), Ok((mut transport, hash))) = (hs.remote_static(), hs.into_transport())
-        else {
-            return close(CLOSE_BAD_FRAME, "handshake failed");
-        };
-        let Ok(req) = serde_json::from_slice::<PairRequest>(&payload) else {
-            return close(CLOSE_BAD_FRAME, "bad pairing request");
-        };
-
-        let token = b64::decode(&req.token).unwrap_or_default();
-        if self.deps.pairing.redeem(&token).is_err() {
-            let err = ErrorMsg::new(
-                None,
-                ErrorCode::PairingExpired,
-                "the pairing code has expired",
-            );
-            return refuse(
-                &mut transport,
-                err,
-                CLOSE_PAIRING_FAILED,
-                "pairing token refused",
-            );
-        }
-
-        let name = device_name(&req.device_name);
-        let code = pairing_code(&hash);
-        let approved =
-            tokio::time::timeout(APPROVAL_TIMEOUT, self.deps.approver.approve(&name, &code)).await;
-        match approved {
-            Ok(true) => {}
-            Ok(false) => {
-                let err = ErrorMsg::new(
-                    None,
-                    ErrorCode::PairingRejected,
-                    "the computer declined the connection",
-                );
-                return refuse(
-                    &mut transport,
-                    err,
-                    CLOSE_PAIRING_FAILED,
-                    "pairing declined",
-                );
-            }
-            Err(_) => {
-                let err = ErrorMsg::new(
-                    None,
-                    ErrorCode::PairingRejected,
-                    "nobody confirmed the connection in time",
-                );
-                return refuse(&mut transport, err, CLOSE_TIMEOUT, "approval timed out");
-            }
-        }
-
-        let now = self.deps.clock.now_ms();
-        let record = DeviceRecord {
-            public_key: phone,
-            name,
-            added_at: now,
-            last_seen: now,
-        };
-        if self.deps.devices.add(record).is_err() {
-            let err = ErrorMsg::new(None, ErrorCode::Internal, "could not save the device");
-            return refuse(
-                &mut transport,
-                err,
-                CLOSE_PAIRING_FAILED,
-                "device store failed",
-            );
-        }
-        self.connect(transport, phone, Vec::new())
-    }
-
-    fn start_ik(&mut self, msg1: &[u8]) -> Vec<SessionOutput> {
-        let Ok(mut hs) = Handshake::responder(Pattern::Ik, &self.deps.keypair) else {
-            return close(CLOSE_BAD_FRAME, "handshake setup failed");
-        };
-        // A phone holding a key of a previous agent identity fails here too; it must fall back
-        // to QR pairing, so this is "unknown device", not "bad frame".
-        if hs.read(msg1).is_err() {
-            return close(CLOSE_UNKNOWN_DEVICE, "unknown device");
-        }
-        let Some(phone) = hs.remote_static() else {
-            return close(CLOSE_UNKNOWN_DEVICE, "unknown device");
-        };
-        if self.deps.devices.get(&phone).is_none() {
-            return close(CLOSE_UNKNOWN_DEVICE, "unknown device");
-        }
-        let Ok(msg2) = hs.write(b"") else {
-            return close(CLOSE_BAD_FRAME, "handshake failed");
-        };
-        let Ok((transport, _)) = hs.into_transport() else {
-            return close(CLOSE_BAD_FRAME, "handshake failed");
-        };
-        let _ = self.deps.devices.touch(&phone, self.deps.clock.now_ms());
-        self.connect(transport, phone, vec![SessionOutput::Send(msg2)])
-    }
-
-    fn connect(
-        &mut self,
-        mut transport: Transport,
-        device: [u8; 32],
-        mut out: Vec<SessionOutput>,
-    ) -> Vec<SessionOutput> {
-        let platform_caps = self.deps.platform.capabilities();
-        let hello = Outgoing::Hello(Hello {
-            agent_version: env!("CARGO_PKG_VERSION").to_string(),
-            os: self.deps.os,
-            host_name: self.deps.agent_name.clone(),
-            desktop_env: None,
-            capabilities: platform_caps
-                .into_iter()
-                .filter(|c| ALL_ACTIONS.contains(c))
-                .map(str::to_string)
-                .collect(),
-        });
-        let mut messages = vec![hello];
-        messages.extend(
-            self.deps
-                .platform
-                .snapshot()
-                .into_iter()
-                .map(Outgoing::State),
-        );
-        for m in messages {
-            match transport.encrypt(m.to_json().as_bytes()) {
-                Ok(frame) => out.push(SessionOutput::Send(frame)),
-                Err(_) => return close(CLOSE_BAD_FRAME, "message too large"),
-            }
-        }
-        self.state = State::Connected {
-            transport: Box::new(transport),
-            device,
-            limiter: RateLimiter::new(self.deps.clock.clone()),
-        };
-        out
-    }
-
-    async fn on_connected(
-        &mut self,
-        transport: &mut Transport,
-        device: &[u8; 32],
-        limiter: &mut RateLimiter,
-        frame: &[u8],
-    ) -> Vec<SessionOutput> {
-        let Ok(plain) = transport.decrypt(frame) else {
-            return close(CLOSE_BAD_FRAME, "frame failed to decrypt");
-        };
-        let reply = match decode_incoming(&plain) {
-            Err(e) => Some(Outgoing::Err(e)),
-            Ok(Incoming::Ping { t }) => Some(Outgoing::Pong { t }),
-            Ok(Incoming::Cmd { id, action }) => {
-                if !limiter.allow(action.name()) {
-                    Some(Outgoing::Err(ErrorMsg::new(
-                        id,
-                        ErrorCode::RateLimit,
-                        "too many commands",
-                    )))
-                } else if action == Action::SessionForget {
-                    let mut out = Vec::new();
-                    if self.deps.devices.remove(device).is_err() {
-                        let err = ErrorMsg::new(id, ErrorCode::Internal, "could not forget");
-                        out.extend(send(transport, Outgoing::Err(err)));
-                        return out;
-                    }
-                    if let Some(id) = id {
-                        out.extend(send(transport, Outgoing::Ack { id }));
-                    }
-                    out.push(SessionOutput::Close(CLOSE_NORMAL, "device forgotten"));
-                    return out;
-                } else {
-                    match dispatch::execute(&self.deps.platform, id, &action).await {
-                        Ok(()) => id
-                            .filter(|_| action.needs_ack())
-                            .map(|id| Outgoing::Ack { id }),
-                        Err(e) => Some(Outgoing::Err(e)),
-                    }
-                }
-            }
-        };
-        reply.map(|m| send(transport, m)).unwrap_or_default()
     }
 }
 
-fn device_name(raw: &str) -> String {
-    let name: String = raw.trim().chars().take(MAX_DEVICE_NAME_CHARS).collect();
-    let name = name.trim_end().to_string();
-    if name.is_empty() {
-        DEFAULT_DEVICE_NAME.to_string()
-    } else {
-        name
-    }
-}
-
-fn send(transport: &mut Transport, m: Outgoing) -> Vec<SessionOutput> {
+fn send(transport: &mut Transport, m: &Outgoing) -> Vec<SessionOutput> {
     match transport.encrypt(m.to_json().as_bytes()) {
         Ok(frame) => vec![SessionOutput::Send(frame)],
         Err(_) => Vec::new(),
@@ -381,7 +203,7 @@ fn refuse(
     code: u16,
     reason: &'static str,
 ) -> Vec<SessionOutput> {
-    let mut out = send(transport, Outgoing::Err(err));
+    let mut out = send(transport, &Outgoing::Err(err));
     out.push(SessionOutput::Close(code, reason));
     out
 }

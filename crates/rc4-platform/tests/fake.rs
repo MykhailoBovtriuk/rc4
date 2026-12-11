@@ -1,6 +1,9 @@
+#![allow(clippy::unwrap_used)]
 use rc4_platform::fake::FakePlatform;
 use rc4_platform::{Platform, PlatformError, to_error_code};
-use rc4_proto::{Action, ErrorCode, StatePush, VolumeState};
+use rc4_proto::{
+    Action, ActiveApp, AppInfo, AppKind, ErrorCode, PowerState, StatePush, VolumeState,
+};
 
 fn volume(p: &FakePlatform) -> VolumeState {
     p.snapshot()
@@ -87,5 +90,85 @@ fn errors_map_to_wire_codes() {
     assert_eq!(
         to_error_code(&PlatformError::Internal("x".into())),
         ErrorCode::Internal
+    );
+}
+
+fn app(id: &str, name: &str, kind: AppKind, active: bool) -> AppInfo {
+    AppInfo {
+        app_id: id.into(),
+        name: name.into(),
+        icon_url: None,
+        active,
+        kind,
+    }
+}
+
+#[tokio::test]
+async fn activate_known_app_pushes_active_app_and_moves_active_flag() {
+    let p = FakePlatform::new(vec![]);
+    p.push(StatePush::Apps(vec![
+        app("com.spotify.client", "Spotify", AppKind::Player, true),
+        app("com.apple.Safari", "Safari", AppKind::Browser, false),
+    ]));
+    let mut rx = p.subscribe();
+    p.execute(&Action::AppActivate {
+        app_id: "com.apple.Safari".into(),
+    })
+    .unwrap();
+    let expected = ActiveApp {
+        app_id: "com.apple.Safari".into(),
+        name: "Safari".into(),
+        kind: AppKind::Browser,
+        actions: None,
+    };
+    let pushed = [rx.recv().await.unwrap(), rx.recv().await.unwrap()];
+    assert!(pushed.contains(&StatePush::ActiveApp(expected.clone())));
+    assert!(p.snapshot().contains(&StatePush::ActiveApp(expected)));
+    let apps = p
+        .snapshot()
+        .into_iter()
+        .find_map(|s| match s {
+            StatePush::Apps(a) => Some(a),
+            _ => None,
+        })
+        .unwrap();
+    assert!(
+        apps.iter()
+            .any(|a| a.app_id == "com.apple.Safari" && a.active)
+    );
+    assert!(
+        apps.iter()
+            .any(|a| a.app_id == "com.spotify.client" && !a.active)
+    );
+}
+
+#[test]
+fn activate_unknown_app_pushes_nothing() {
+    let p = FakePlatform::new(vec![]);
+    let mut rx = p.subscribe();
+    p.execute(&Action::AppActivate { app_id: "x".into() })
+        .unwrap();
+    assert!(rx.try_recv().is_err());
+}
+
+#[tokio::test]
+async fn screen_off_and_wake_report_the_screen() {
+    let p = FakePlatform::new(vec!["power.screenOff", "power.wake"]);
+    let mut rx = p.subscribe();
+    p.execute(&Action::PowerScreenOff).unwrap();
+    assert_eq!(
+        rx.recv().await.unwrap(),
+        StatePush::Power(PowerState {
+            locked: false,
+            screen_on: false
+        })
+    );
+    p.execute(&Action::PowerWake).unwrap();
+    assert_eq!(
+        rx.recv().await.unwrap(),
+        StatePush::Power(PowerState {
+            locked: false,
+            screen_on: true
+        })
     );
 }

@@ -60,7 +60,10 @@ impl FileDeviceStore {
     }
 
     fn update<T>(&self, f: impl FnOnce(&mut Vec<DeviceRecord>) -> T) -> io::Result<T> {
-        let mut devices = self.devices.lock().unwrap_or_else(|e| e.into_inner());
+        let mut devices = self
+            .devices
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut next = devices.clone();
         let out = f(&mut next);
         let json = serde_json::to_vec_pretty(&FileFormat {
@@ -73,7 +76,9 @@ impl FileDeviceStore {
     }
 
     fn read(&self) -> std::sync::MutexGuard<'_, Vec<DeviceRecord>> {
-        self.devices.lock().unwrap_or_else(|e| e.into_inner())
+        self.devices
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 }
 

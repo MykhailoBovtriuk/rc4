@@ -27,8 +27,7 @@ fn bundle_id(app: &NSRunningApplication) -> Option<String> {
 
 fn name(app: &NSRunningApplication, fallback: &str) -> String {
     app.localizedName()
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| fallback.to_string())
+        .map_or_else(|| fallback.to_string(), |s| s.to_string())
 }
 
 pub fn list() -> Vec<AppInfo> {
@@ -62,6 +61,7 @@ pub fn frontmost() -> Option<ActiveApp> {
         Some(ActiveApp {
             name: name(&app, &id),
             kind: app_kind(&id),
+            actions: crate::menu::edit_actions(app.processIdentifier()),
             app_id: id,
         })
     })
@@ -78,7 +78,7 @@ fn not_running(app_id: &str) -> PlatformError {
 }
 
 /// `activateWithOptions` from a background process is refused by cooperative
-/// activation (macOS 14+) while still returning true; LaunchServices is not.
+/// activation (macOS 14+) while still returning true; `LaunchServices` is not.
 pub fn activate(app_id: &str) -> Result<(), PlatformError> {
     autoreleasepool(|_| find(app_id).map(|_| ()).ok_or_else(|| not_running(app_id)))?;
     run_with_timeout(Command::new("/usr/bin/open").args(["-b", app_id]))
@@ -99,7 +99,10 @@ pub struct IconCache(Mutex<HashMap<String, Option<Vec<u8>>>>);
 
 impl IconCache {
     pub fn get(&self, app_id: &str) -> Option<Vec<u8>> {
-        let mut map = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let mut map = self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(hit) = map.get(app_id) {
             return hit.clone();
         }

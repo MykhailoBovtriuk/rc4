@@ -1,3 +1,4 @@
+#![allow(clippy::unwrap_used)]
 use rc4_crypto::{StaticKeypair, fingerprint, pairing_code};
 
 const BASE64URL: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";

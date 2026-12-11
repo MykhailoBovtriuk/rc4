@@ -6,7 +6,7 @@ pub mod fake;
 use rc4_proto::{Action, ErrorCode, StatePush};
 use tokio::sync::broadcast;
 
-#[derive(Debug, Clone, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum PlatformError {
     #[error("permission `{0}` is not granted")]
     Permission(String),

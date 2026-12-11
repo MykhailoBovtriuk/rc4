@@ -1,7 +1,5 @@
-use std::future::Future;
-use std::pin::Pin;
+#![allow(clippy::unwrap_used)]
 use std::sync::Arc;
-use std::time::Duration;
 
 use rc4_core::clock::TestClock;
 use rc4_core::devices::{DeviceRecord, DeviceStore, FileDeviceStore};
@@ -15,33 +13,59 @@ use rc4_platform::fake::FakePlatform;
 use rc4_proto::{Action, ErrorCode, Os, Outgoing, OutgoingFrame};
 
 enum Answer {
-    Yes,
-    No,
-    Never,
+    /// Accepts without a code, like `rc4 serve --auto-approve`.
+    Auto,
+    /// Shows the code on the computer; the phone must send it back.
+    Code,
 }
 
-struct TestApprover(Answer, std::sync::Mutex<Vec<(String, String)>>);
+#[derive(Default)]
+struct Seen {
+    shown: Vec<(String, String)>,
+    finished: Vec<(String, bool)>,
+    connected: Vec<([u8; 32], String)>,
+    disconnected: Vec<[u8; 32]>,
+    forgotten: Vec<String>,
+}
+
+struct TestApprover(Answer, std::sync::Mutex<Seen>);
 
 impl Approver for TestApprover {
-    fn approve<'a>(
-        &'a self,
-        device_name: &'a str,
-        code: &'a str,
-    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+    fn show_code(&self, device_name: &str, code: &str) -> bool {
         self.1
             .lock()
             .unwrap()
+            .shown
             .push((device_name.to_string(), code.to_string()));
-        Box::pin(async move {
-            match self.0 {
-                Answer::Yes => true,
-                Answer::No => false,
-                Answer::Never => {
-                    tokio::time::sleep(Duration::from_secs(3600)).await;
-                    true
-                }
-            }
-        })
+        matches!(self.0, Answer::Code)
+    }
+
+    fn finished(&self, device_name: &str, accepted: bool) {
+        self.1
+            .lock()
+            .unwrap()
+            .finished
+            .push((device_name.to_string(), accepted));
+    }
+
+    fn connected(&self, key: &[u8; 32], device_name: &str) {
+        self.1
+            .lock()
+            .unwrap()
+            .connected
+            .push((*key, device_name.to_string()));
+    }
+
+    fn disconnected(&self, key: &[u8; 32]) {
+        self.1.lock().unwrap().disconnected.push(*key);
+    }
+
+    fn forgotten(&self, device_name: &str) {
+        self.1
+            .lock()
+            .unwrap()
+            .forgotten
+            .push(device_name.to_string());
     }
 }
 
@@ -69,7 +93,7 @@ impl Env {
                 "pointer.move",
                 "not.real",
             ])),
-            approver: Arc::new(TestApprover(answer, Default::default())),
+            approver: Arc::new(TestApprover(answer, std::sync::Mutex::default())),
             clock,
         }
     }
@@ -156,6 +180,11 @@ impl Phone {
         (msgs, close_code(&out), pairing_code(&h))
     }
 
+    async fn send_code(&mut self, s: &mut Session, code: &str) -> (Vec<Outgoing>, Option<u16>) {
+        let json = serde_json::json!({ "code": code }).to_string();
+        self.send(s, &json).await
+    }
+
     async fn reconnect(
         &mut self,
         s: &mut Session,
@@ -192,7 +221,7 @@ async fn paired(env: &Env) -> (Session, Phone) {
 
 #[tokio::test]
 async fn xx_pairing_ends_with_hello_and_snapshot() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let mut s = env.session();
     let mut phone = Phone::new();
     let offer = env.pairing.create_offer();
@@ -207,7 +236,7 @@ async fn xx_pairing_ends_with_hello_and_snapshot() {
     assert!(matches!(msgs[1], Outgoing::State(_)), "{msgs:?}");
 
     assert_eq!(
-        *env.approver.1.lock().unwrap(),
+        env.approver.1.lock().unwrap().shown,
         vec![("Test phone".to_string(), code)]
     );
     let device = env.devices.get(&phone.keys.public).unwrap();
@@ -217,7 +246,7 @@ async fn xx_pairing_ends_with_hello_and_snapshot() {
 
 #[tokio::test]
 async fn wrong_token_gets_expired_error_and_4403() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     env.pairing.create_offer();
     let mut s = env.session();
     let (msgs, close, _) = Phone::new()
@@ -225,13 +254,19 @@ async fn wrong_token_gets_expired_error_and_4403() {
         .await;
     assert!(matches!(&msgs[..], [Outgoing::Err(e)] if e.code == ErrorCode::PairingExpired));
     assert_eq!(close, Some(CLOSE_PAIRING_FAILED));
-    assert!(env.devices.list().is_empty());
-    assert!(env.approver.1.lock().unwrap().is_empty());
+    assert_eq!(
+        env.devices.list(),
+        [] as [rc4_core::devices::DeviceRecord; 0]
+    );
+    assert_eq!(
+        env.approver.1.lock().unwrap().shown,
+        [] as [(std::string::String, std::string::String); 0]
+    );
 }
 
 #[tokio::test]
 async fn used_token_is_refused_on_a_second_phone() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let offer = env.pairing.create_offer();
     let mut first = env.session();
     Phone::new()
@@ -246,33 +281,88 @@ async fn used_token_is_refused_on_a_second_phone() {
 }
 
 #[tokio::test]
-async fn rejected_approval_gets_rejected_error_and_4403() {
-    let env = Env::new(Answer::No);
+async fn phone_typing_the_code_shown_on_the_computer_connects() {
+    let env = Env::new(Answer::Code);
     let offer = env.pairing.create_offer();
     let mut s = env.session();
-    let (msgs, close, _) = Phone::new()
-        .pair(&mut s, env.agent.public, &offer.token_b64)
-        .await;
-    assert!(matches!(&msgs[..], [Outgoing::Err(e)] if e.code == ErrorCode::PairingRejected));
-    assert_eq!(close, Some(CLOSE_PAIRING_FAILED));
-    assert!(env.devices.list().is_empty());
+    let mut phone = Phone::new();
+    let (msgs, close, code) = phone.pair(&mut s, env.agent.public, &offer.token_b64).await;
+    assert!(msgs.is_empty(), "{msgs:?}");
+    assert_eq!(close, None);
+    assert!(s.is_awaiting_code());
+    assert!(!s.is_handshaking());
+    assert_eq!(
+        env.devices.list(),
+        [] as [rc4_core::devices::DeviceRecord; 0]
+    );
+
+    let (msgs, close) = phone.send_code(&mut s, &code).await;
+    assert_eq!(close, None);
+    assert!(matches!(msgs[0], Outgoing::Hello(_)), "{msgs:?}");
+    assert!(s.is_connected());
+    assert_eq!(
+        env.devices.get(&phone.keys.public).unwrap().name,
+        "Test phone"
+    );
+    assert_eq!(
+        env.approver.1.lock().unwrap().finished,
+        vec![("Test phone".to_string(), true)]
+    );
 }
 
-#[tokio::test(start_paused = true)]
-async fn approval_times_out_with_4408() {
-    let env = Env::new(Answer::Never);
+#[tokio::test]
+async fn wrong_code_gets_rejected_error_and_4403() {
+    let env = Env::new(Answer::Code);
     let offer = env.pairing.create_offer();
     let mut s = env.session();
-    let (msgs, close, _) = Phone::new()
-        .pair(&mut s, env.agent.public, &offer.token_b64)
-        .await;
+    let mut phone = Phone::new();
+    let (_, _, code) = phone.pair(&mut s, env.agent.public, &offer.token_b64).await;
+    let wrong = if code == "0000" { "1111" } else { "0000" };
+    let (msgs, close) = phone.send_code(&mut s, wrong).await;
     assert!(matches!(&msgs[..], [Outgoing::Err(e)] if e.code == ErrorCode::PairingRejected));
-    assert_eq!(close, Some(CLOSE_TIMEOUT));
+    assert_eq!(close, Some(CLOSE_PAIRING_FAILED));
+    assert_eq!(
+        env.devices.list(),
+        [] as [rc4_core::devices::DeviceRecord; 0]
+    );
+    assert_eq!(
+        env.approver.1.lock().unwrap().finished,
+        vec![("Test phone".to_string(), false)]
+    );
+}
+
+#[tokio::test]
+async fn anything_but_a_code_while_waiting_is_refused() {
+    let env = Env::new(Answer::Code);
+    let offer = env.pairing.create_offer();
+    let mut s = env.session();
+    let mut phone = Phone::new();
+    phone.pair(&mut s, env.agent.public, &offer.token_b64).await;
+    let (msgs, close) = phone.send(&mut s, r#"{"v":1,"type":"ping","t":1}"#).await;
+    assert!(matches!(&msgs[..], [Outgoing::Err(e)] if e.code == ErrorCode::PairingRejected));
+    assert_eq!(close, Some(CLOSE_PAIRING_FAILED));
+}
+
+#[tokio::test]
+async fn approval_times_out_with_4408() {
+    let env = Env::new(Answer::Code);
+    let offer = env.pairing.create_offer();
+    let mut s = env.session();
+    let mut phone = Phone::new();
+    phone.pair(&mut s, env.agent.public, &offer.token_b64).await;
+    let out = s.approval_timed_out();
+    let msgs = decode(phone.t.as_mut().unwrap(), &sent(&out));
+    assert!(matches!(&msgs[..], [Outgoing::Err(e)] if e.code == ErrorCode::PairingRejected));
+    assert_eq!(close_code(&out), Some(CLOSE_TIMEOUT));
+    assert_eq!(
+        env.session().approval_timed_out(),
+        [] as [rc4_core::session::SessionOutput; 0]
+    );
 }
 
 #[tokio::test]
 async fn known_phone_reconnects_with_ik() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let (_, mut phone) = paired(&env).await;
     env.clock.advance(5_000);
     let mut s = env.session();
@@ -287,7 +377,7 @@ async fn known_phone_reconnects_with_ik() {
 
 #[tokio::test]
 async fn unknown_phone_on_ik_gets_4401() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let mut s = env.session();
     let (_, close) = Phone::new().reconnect(&mut s, env.agent.public).await;
     assert_eq!(close, Some(CLOSE_UNKNOWN_DEVICE));
@@ -295,7 +385,7 @@ async fn unknown_phone_on_ik_gets_4401() {
 
 #[tokio::test]
 async fn ik_against_a_replaced_agent_key_gets_4401() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let (_, mut phone) = paired(&env).await;
     let stale_agent_key = StaticKeypair::generate().public;
     let mut s = env.session();
@@ -305,7 +395,7 @@ async fn ik_against_a_replaced_agent_key_gets_4401() {
 
 #[tokio::test]
 async fn volume_step_is_acked_and_executed() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let (mut s, mut phone) = paired(&env).await;
     let (msgs, close) = phone
         .send(
@@ -323,7 +413,7 @@ async fn volume_step_is_acked_and_executed() {
 
 #[tokio::test]
 async fn platform_errors_are_mapped() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let (mut s, mut phone) = paired(&env).await;
     env.platform
         .fail_next(rc4_platform::PlatformError::Permission(
@@ -343,7 +433,7 @@ async fn platform_errors_are_mapped() {
 
 #[tokio::test]
 async fn rate_limit_answers_with_errors_without_closing() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let (mut s, mut phone) = paired(&env).await;
     let mut limited = 0;
     for id in 0..25 {
@@ -370,7 +460,7 @@ async fn rate_limit_answers_with_errors_without_closing() {
 
 #[tokio::test]
 async fn pointer_move_gets_no_ack() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let (mut s, mut phone) = paired(&env).await;
     let (msgs, _) = phone
         .send(
@@ -384,7 +474,7 @@ async fn pointer_move_gets_no_ack() {
 
 #[tokio::test]
 async fn ping_gets_pong() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let (mut s, mut phone) = paired(&env).await;
     let (msgs, _) = phone.send(&mut s, r#"{"v":1,"type":"ping","t":42}"#).await;
     assert_eq!(msgs, vec![Outgoing::Pong { t: 42 }]);
@@ -392,7 +482,7 @@ async fn ping_gets_pong() {
 
 #[tokio::test]
 async fn bad_json_gets_an_error_not_a_close() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let (mut s, mut phone) = paired(&env).await;
     let (msgs, close) = phone.send(&mut s, "nope").await;
     assert_eq!(close, None);
@@ -401,7 +491,7 @@ async fn bad_json_gets_an_error_not_a_close() {
 
 #[tokio::test]
 async fn session_forget_removes_the_device_and_closes_1000() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let (mut s, mut phone) = paired(&env).await;
     let (msgs, close) = phone
         .send(
@@ -412,12 +502,13 @@ async fn session_forget_removes_the_device_and_closes_1000() {
     assert_eq!(msgs, vec![Outgoing::Ack { id: 1 }]);
     assert_eq!(close, Some(1000));
     assert!(env.devices.get(&phone.keys.public).is_none());
-    assert!(env.platform.executed().is_empty());
+    assert_eq!(env.platform.executed(), [] as [rc4_proto::Action; 0]);
+    assert_eq!(env.approver.1.lock().unwrap().forgotten, vec!["Test phone"]);
 }
 
 #[tokio::test]
 async fn garbage_before_the_handshake_closes_4400() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     for frame in [&b"{\"v\":1}"[..], &[][..], &[MODE_XX][..]] {
         let mut s = env.session();
         let out = s.on_frame(frame).await;
@@ -427,7 +518,7 @@ async fn garbage_before_the_handshake_closes_4400() {
 
 #[tokio::test]
 async fn tampered_transport_frame_closes_4400() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let (mut s, mut phone) = paired(&env).await;
     let mut ct = phone
         .t
@@ -441,7 +532,7 @@ async fn tampered_transport_frame_closes_4400() {
 
 #[tokio::test]
 async fn state_is_pushed_only_once_connected() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let mut fresh = env.session();
     let state = rc4_proto::StatePush::Volume(rc4_proto::VolumeState {
         level: 0.5,
@@ -458,7 +549,7 @@ async fn state_is_pushed_only_once_connected() {
 
 #[tokio::test]
 async fn long_device_names_are_cut_to_64_chars() {
-    let env = Env::new(Answer::Yes);
+    let env = Env::new(Answer::Auto);
     let offer = env.pairing.create_offer();
     let mut s = env.session();
     let phone = StaticKeypair::generate();
@@ -470,4 +561,114 @@ async fn long_device_names_are_cut_to_64_chars() {
         .await;
     let DeviceRecord { name, .. } = env.devices.get(&phone.public).unwrap();
     assert_eq!(name.chars().count(), 64);
+}
+
+#[tokio::test]
+async fn connected_and_disconnected_are_reported() {
+    let env = Env::new(Answer::Auto);
+    let (s, phone) = paired(&env).await;
+    drop(s);
+    let mut s = env.session();
+    let mut phone = phone;
+    let (_, close) = phone.reconnect(&mut s, env.agent.public).await;
+    assert_eq!(close, None);
+    let pk = phone.keys.public;
+    {
+        let seen = env.approver.1.lock().unwrap();
+        assert_eq!(
+            seen.connected,
+            vec![
+                (pk, "Test phone".to_string()),
+                (pk, "Test phone".to_string())
+            ]
+        );
+        assert_eq!(seen.disconnected, vec![pk]);
+    }
+    drop(s);
+    assert_eq!(env.approver.1.lock().unwrap().disconnected, vec![pk, pk]);
+}
+
+#[tokio::test]
+async fn revoked_device_is_closed_with_4401() {
+    let env = Env::new(Answer::Auto);
+    let (mut s, mut phone) = paired(&env).await;
+    env.devices.remove(&phone.keys.public).unwrap();
+    let (_, close) = phone
+        .send(
+            &mut s,
+            r#"{"v":1,"type":"cmd","id":1,"action":"volume.step","args":{"delta":0.1}}"#,
+        )
+        .await;
+    assert_eq!(close, Some(CLOSE_UNKNOWN_DEVICE));
+    assert_eq!(env.platform.executed(), [] as [rc4_proto::Action; 0]);
+}
+
+#[tokio::test]
+async fn closing_from_the_phone_side_reports_disconnected_once() {
+    let env = Env::new(Answer::Auto);
+    let (mut s, mut phone) = paired(&env).await;
+    let (_, close) = phone
+        .send(
+            &mut s,
+            r#"{"v":1,"type":"cmd","id":2,"action":"session.forget"}"#,
+        )
+        .await;
+    assert_eq!(close, Some(1000));
+    drop(s);
+    assert_eq!(
+        env.approver.1.lock().unwrap().disconnected,
+        vec![phone.keys.public]
+    );
+}
+
+const HOUR: u64 = 3_600_000;
+
+#[tokio::test]
+async fn phone_idle_for_8_hours_must_pair_again() {
+    let env = Env::new(Answer::Auto);
+    let (s, mut phone) = paired(&env).await;
+    drop(s);
+    env.clock.advance(8 * HOUR + 1);
+    let mut s = env.session();
+    let (_, close) = phone.reconnect(&mut s, env.agent.public).await;
+    assert_eq!(close, Some(CLOSE_UNKNOWN_DEVICE));
+    assert!(env.devices.get(&phone.keys.public).is_none());
+}
+
+#[tokio::test]
+async fn each_action_extends_the_8_hours() {
+    let env = Env::new(Answer::Auto);
+    let (mut s, mut phone) = paired(&env).await;
+    env.clock.advance(7 * HOUR);
+    let cmd = r#"{"v":1,"type":"cmd","id":1,"action":"volume.step","args":{"delta":0.1}}"#;
+    let (_, close) = phone.send(&mut s, cmd).await;
+    assert_eq!(close, None);
+    drop(s);
+    env.clock.advance(7 * HOUR);
+    let mut s = env.session();
+    let (_, close) = phone.reconnect(&mut s, env.agent.public).await;
+    assert_eq!(close, None);
+}
+
+#[tokio::test]
+async fn a_session_left_open_expires_too() {
+    let env = Env::new(Answer::Auto);
+    let (mut s, mut phone) = paired(&env).await;
+    env.clock.advance(8 * HOUR + 1);
+    let cmd = r#"{"v":1,"type":"cmd","id":1,"action":"volume.step","args":{"delta":0.1}}"#;
+    let (_, close) = phone.send(&mut s, cmd).await;
+    assert_eq!(close, Some(CLOSE_UNKNOWN_DEVICE));
+    assert_eq!(env.platform.executed(), [] as [rc4_proto::Action; 0]);
+}
+
+#[tokio::test]
+async fn pings_alone_do_not_extend_the_session() {
+    let env = Env::new(Answer::Auto);
+    let (mut s, mut phone) = paired(&env).await;
+    env.clock.advance(7 * HOUR);
+    phone.send(&mut s, r#"{"v":1,"type":"ping","t":1}"#).await;
+    env.clock.advance(HOUR + 1);
+    let cmd = r#"{"v":1,"type":"cmd","id":1,"action":"volume.step","args":{"delta":0.1}}"#;
+    let (_, close) = phone.send(&mut s, cmd).await;
+    assert_eq!(close, Some(CLOSE_UNKNOWN_DEVICE));
 }

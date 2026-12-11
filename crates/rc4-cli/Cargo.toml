@@ -7,6 +7,9 @@ license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 
+[lints]
+workspace = true
+
 [[bin]]
 name = "rc4"
 path = "src/main.rs"
@@ -17,9 +20,8 @@ fake = ["rc4-platform/fake"]
 [dependencies]
 axum = "0.8.9"
 clap = { version = "4.6", features = ["derive"] }
-dirs = "7.0.0"
-gethostname = "1.1.0"
 qrcode = { version = "0.15", default-features = false, features = ["std"] }
+rc4-agent = { path = "../rc4-agent" }
 rc4-core = { path = "../rc4-core" }
 rc4-crypto = { path = "../rc4-crypto" }
 rc4-platform = { path = "../rc4-platform" }

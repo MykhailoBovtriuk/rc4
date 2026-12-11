@@ -1,13 +1,7 @@
 use schemars::JsonSchema;
-use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
-use crate::error::ErrorCode;
-
-const MAX_SEEK_MS: u64 = 86_400_000;
-const MAX_POINTER_DELTA: f64 = 2000.0;
-const MAX_APP_ID_CHARS: usize = 512;
+mod parse;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -177,224 +171,47 @@ pub const ALL_ACTIONS: &[&str] = &[
     "session.forget",
 ];
 
-type ParseError = (ErrorCode, String);
-
-#[derive(Deserialize)]
-struct Level {
-    level: f64,
-}
-
-#[derive(Deserialize)]
-struct Delta {
-    delta: f64,
-}
-
-#[derive(Deserialize)]
-struct Muted {
-    muted: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Seek {
-    position_ms: u64,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct AppId {
-    app_id: String,
-}
-
-#[derive(Deserialize)]
-struct Offset {
-    dx: f64,
-    dy: f64,
-}
-
-#[derive(Deserialize)]
-struct Click {
-    button: Button,
-    count: u8,
-}
-
-#[derive(Deserialize)]
-struct Press {
-    button: Button,
-}
-
-#[derive(Deserialize)]
-struct Goto {
-    index: u8,
-}
-
-#[derive(Deserialize)]
-struct Confirm {
-    confirm: bool,
-}
-
-fn args<T: DeserializeOwned>(name: &str, args: Option<Value>) -> Result<T, ParseError> {
-    serde_json::from_value(args.unwrap_or(Value::Null))
-        .map_err(|e| (ErrorCode::InvalidArgs, format!("{name}: invalid args: {e}")))
-}
-
-fn invalid(name: &str, why: &str) -> ParseError {
-    (ErrorCode::InvalidArgs, format!("{name}: {why}"))
-}
-
 impl Action {
-    /// Args of argument-less actions are ignored so newer remotes can add some.
-    pub fn parse(name: &str, raw: Option<Value>) -> Result<Action, ParseError> {
-        let action = match name {
-            "volume.set" => Action::VolumeSet {
-                level: args::<Level>(name, raw)?.level,
-            },
-            "volume.step" => Action::VolumeStep {
-                delta: args::<Delta>(name, raw)?.delta,
-            },
-            "volume.mute" => Action::VolumeMute {
-                muted: args::<Muted>(name, raw)?.muted,
-            },
-            "media.playPause" => Action::MediaPlayPause,
-            "media.next" => Action::MediaNext,
-            "media.prev" => Action::MediaPrev,
-            "media.seek" => Action::MediaSeek {
-                position_ms: args::<Seek>(name, raw)?.position_ms,
-            },
-            "app.list" => Action::AppList,
-            "app.activate" => Action::AppActivate {
-                app_id: args::<AppId>(name, raw)?.app_id,
-            },
-            "app.quit" => Action::AppQuit {
-                app_id: args::<AppId>(name, raw)?.app_id,
-            },
-            "window.fullscreen" => Action::WindowFullscreen,
-            "window.minimize" => Action::WindowMinimize,
-            "window.new" => Action::WindowNew,
-            "window.close" => Action::WindowClose,
-            "edit.undo" => Action::EditUndo,
-            "edit.redo" => Action::EditRedo,
-            "edit.find" => Action::EditFind,
-            "edit.save" => Action::EditSave,
-            "browser.tabNext" => Action::BrowserTabNext,
-            "browser.tabPrev" => Action::BrowserTabPrev,
-            "browser.tabNew" => Action::BrowserTabNew,
-            "browser.tabClose" => Action::BrowserTabClose,
-            "pointer.move" => {
-                let Offset { dx, dy } = args(name, raw)?;
-                Action::PointerMove { dx, dy }
-            }
-            "pointer.scroll" => {
-                let Offset { dx, dy } = args(name, raw)?;
-                Action::PointerScroll { dx, dy }
-            }
-            "pointer.click" => {
-                let Click { button, count } = args(name, raw)?;
-                Action::PointerClick { button, count }
-            }
-            "pointer.down" => Action::PointerDown {
-                button: args::<Press>(name, raw)?.button,
-            },
-            "pointer.up" => Action::PointerUp {
-                button: args::<Press>(name, raw)?.button,
-            },
-            "desktop.next" => Action::DesktopNext,
-            "desktop.prev" => Action::DesktopPrev,
-            "desktop.overview" => Action::DesktopOverview,
-            "desktop.showDesktop" => Action::DesktopShowDesktop,
-            "desktop.goto" => Action::DesktopGoto {
-                index: args::<Goto>(name, raw)?.index,
-            },
-            "display.list" => Action::DisplayList,
-            "power.wake" => Action::PowerWake,
-            "power.screenOff" => Action::PowerScreenOff,
-            "power.lock" => Action::PowerLock,
-            "power.sleep" => Action::PowerSleep {
-                confirm: args::<Confirm>(name, raw)?.confirm,
-            },
-            "session.forget" => Action::SessionForget,
-            _ => {
-                return Err((ErrorCode::Unsupported, format!("unknown action `{name}`")));
-            }
-        };
-        action.validate()?;
-        Ok(action)
-    }
-
-    fn validate(&self) -> Result<(), ParseError> {
-        let name = self.name();
-        let pointer_ok = |d: f64| d.abs() <= MAX_POINTER_DELTA;
-        match self {
-            Action::VolumeSet { level } if !(0.0..=1.0).contains(level) => {
-                Err(invalid(name, "level must be within 0..=1"))
-            }
-            Action::VolumeStep { delta } if !(-1.0..=1.0).contains(delta) || *delta == 0.0 => {
-                Err(invalid(name, "delta must be within -1..=1 and not 0"))
-            }
-            Action::MediaSeek { position_ms } if *position_ms > MAX_SEEK_MS => {
-                Err(invalid(name, "positionMs is above 24 h"))
-            }
-            Action::AppActivate { app_id } | Action::AppQuit { app_id }
-                if !(1..=MAX_APP_ID_CHARS).contains(&app_id.chars().count()) =>
-            {
-                Err(invalid(name, "appId must be 1..=512 characters"))
-            }
-            Action::PointerMove { dx, dy } | Action::PointerScroll { dx, dy }
-                if !pointer_ok(*dx) || !pointer_ok(*dy) =>
-            {
-                Err(invalid(name, "dx and dy must be within ±2000"))
-            }
-            Action::PointerClick { count, .. } if !(1..=2).contains(count) => {
-                Err(invalid(name, "count must be 1 or 2"))
-            }
-            Action::DesktopGoto { index } if !(1..=16).contains(index) => {
-                Err(invalid(name, "index must be within 1..=16"))
-            }
-            Action::PowerSleep { confirm: false } => Err(invalid(name, "confirm must be true")),
-            _ => Ok(()),
-        }
-    }
-
     pub fn name(&self) -> &'static str {
         match self {
-            Action::VolumeSet { .. } => "volume.set",
-            Action::VolumeStep { .. } => "volume.step",
-            Action::VolumeMute { .. } => "volume.mute",
-            Action::MediaPlayPause => "media.playPause",
-            Action::MediaNext => "media.next",
-            Action::MediaPrev => "media.prev",
-            Action::MediaSeek { .. } => "media.seek",
-            Action::AppList => "app.list",
-            Action::AppActivate { .. } => "app.activate",
-            Action::AppQuit { .. } => "app.quit",
-            Action::WindowFullscreen => "window.fullscreen",
-            Action::WindowMinimize => "window.minimize",
-            Action::WindowNew => "window.new",
-            Action::WindowClose => "window.close",
-            Action::EditUndo => "edit.undo",
-            Action::EditRedo => "edit.redo",
-            Action::EditFind => "edit.find",
-            Action::EditSave => "edit.save",
-            Action::BrowserTabNext => "browser.tabNext",
-            Action::BrowserTabPrev => "browser.tabPrev",
-            Action::BrowserTabNew => "browser.tabNew",
-            Action::BrowserTabClose => "browser.tabClose",
-            Action::PointerMove { .. } => "pointer.move",
-            Action::PointerScroll { .. } => "pointer.scroll",
-            Action::PointerClick { .. } => "pointer.click",
-            Action::PointerDown { .. } => "pointer.down",
-            Action::PointerUp { .. } => "pointer.up",
-            Action::DesktopNext => "desktop.next",
-            Action::DesktopPrev => "desktop.prev",
-            Action::DesktopOverview => "desktop.overview",
-            Action::DesktopShowDesktop => "desktop.showDesktop",
-            Action::DesktopGoto { .. } => "desktop.goto",
-            Action::DisplayList => "display.list",
-            Action::PowerWake => "power.wake",
-            Action::PowerScreenOff => "power.screenOff",
-            Action::PowerLock => "power.lock",
-            Action::PowerSleep { .. } => "power.sleep",
-            Action::SessionForget => "session.forget",
+            Self::VolumeSet { .. } => "volume.set",
+            Self::VolumeStep { .. } => "volume.step",
+            Self::VolumeMute { .. } => "volume.mute",
+            Self::MediaPlayPause => "media.playPause",
+            Self::MediaNext => "media.next",
+            Self::MediaPrev => "media.prev",
+            Self::MediaSeek { .. } => "media.seek",
+            Self::AppList => "app.list",
+            Self::AppActivate { .. } => "app.activate",
+            Self::AppQuit { .. } => "app.quit",
+            Self::WindowFullscreen => "window.fullscreen",
+            Self::WindowMinimize => "window.minimize",
+            Self::WindowNew => "window.new",
+            Self::WindowClose => "window.close",
+            Self::EditUndo => "edit.undo",
+            Self::EditRedo => "edit.redo",
+            Self::EditFind => "edit.find",
+            Self::EditSave => "edit.save",
+            Self::BrowserTabNext => "browser.tabNext",
+            Self::BrowserTabPrev => "browser.tabPrev",
+            Self::BrowserTabNew => "browser.tabNew",
+            Self::BrowserTabClose => "browser.tabClose",
+            Self::PointerMove { .. } => "pointer.move",
+            Self::PointerScroll { .. } => "pointer.scroll",
+            Self::PointerClick { .. } => "pointer.click",
+            Self::PointerDown { .. } => "pointer.down",
+            Self::PointerUp { .. } => "pointer.up",
+            Self::DesktopNext => "desktop.next",
+            Self::DesktopPrev => "desktop.prev",
+            Self::DesktopOverview => "desktop.overview",
+            Self::DesktopShowDesktop => "desktop.showDesktop",
+            Self::DesktopGoto { .. } => "desktop.goto",
+            Self::DisplayList => "display.list",
+            Self::PowerWake => "power.wake",
+            Self::PowerScreenOff => "power.screenOff",
+            Self::PowerLock => "power.lock",
+            Self::PowerSleep { .. } => "power.sleep",
+            Self::SessionForget => "session.forget",
         }
     }
 
@@ -402,21 +219,21 @@ impl Action {
     pub fn needs_ack(&self) -> bool {
         !matches!(
             self,
-            Action::PointerMove { .. }
-                | Action::PointerScroll { .. }
-                | Action::PointerClick { .. }
-                | Action::PointerDown { .. }
-                | Action::PointerUp { .. }
+            Self::PointerMove { .. }
+                | Self::PointerScroll { .. }
+                | Self::PointerClick { .. }
+                | Self::PointerDown { .. }
+                | Self::PointerUp { .. }
         )
     }
 
     pub fn is_dangerous(&self) -> bool {
         matches!(
             self,
-            Action::PowerSleep { .. }
-                | Action::AppQuit { .. }
-                | Action::WindowClose
-                | Action::SessionForget
+            Self::PowerSleep { .. }
+                | Self::AppQuit { .. }
+                | Self::WindowClose
+                | Self::SessionForget
         )
     }
 }

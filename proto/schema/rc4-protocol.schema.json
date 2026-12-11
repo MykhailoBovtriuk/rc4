@@ -2,6 +2,16 @@
   "$defs": {
     "ActiveApp": {
       "properties": {
+        "actions": {
+          "description": "Edit actions whose shortcut the app's own menu has; absent where the OS\ncannot read app menus, and then the remote shows them all.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "appId": {
           "type": "string"
         },

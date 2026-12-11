@@ -1,4 +1,5 @@
 #![cfg(target_os = "macos")]
+#![allow(clippy::unwrap_used)]
 //! Touch the real system: `cargo test -p rc4-platform-macos -- --ignored`.
 
 use rc4_platform::{Platform, PlatformError};
@@ -62,4 +63,31 @@ fn activating_an_unknown_app_is_an_error() {
         app_id: "com.example.not-running".into(),
     });
     assert!(matches!(r, Err(PlatformError::Internal(_))));
+}
+
+#[test]
+#[ignore = "presses Ctrl+Tab in the frontmost app; needs Accessibility"]
+fn a_chord_leaves_no_modifier_held() {
+    use objc2_core_graphics::{CGEventSource, CGEventSourceStateID};
+    const MODIFIERS: u64 = 0x001F_0000;
+    let p = MacPlatform::new();
+    p.execute(&Action::BrowserTabNext).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    let flags = CGEventSource::flags_state(CGEventSourceStateID::HIDSystemState);
+    assert_eq!(flags.0 & MODIFIERS, 0, "flags {:#x}", flags.0);
+}
+
+#[test]
+#[ignore = "reads the menus of running apps; needs Accessibility"]
+fn finder_menu_has_undo_and_find() {
+    use objc2_app_kit::NSRunningApplication;
+    use objc2_foundation::NSString;
+    let finder = NSRunningApplication::runningApplicationsWithBundleIdentifier(
+        &NSString::from_str("com.apple.finder"),
+    );
+    let pid = finder.iter().next().unwrap().processIdentifier();
+    let actions = rc4_platform_macos::menu::edit_actions(pid).unwrap();
+    assert!(actions.contains(&"edit.undo".to_string()), "{actions:?}");
+    assert!(actions.contains(&"edit.find".to_string()), "{actions:?}");
+    assert!(!actions.contains(&"edit.save".to_string()), "{actions:?}");
 }

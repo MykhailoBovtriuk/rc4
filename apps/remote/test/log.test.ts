@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EventLog } from '../src/log.ts';
+import { EventLog } from '../src/lib/log.ts';
 
 describe('EventLog', () => {
   it('keeps the newest entries up to the limit', () => {

@@ -7,6 +7,9 @@ license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 rc4-platform = { path = "../rc4-platform" }
 rc4-proto = { path = "../rc4-proto" }

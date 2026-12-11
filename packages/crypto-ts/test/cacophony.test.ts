@@ -37,7 +37,7 @@ describe('cacophony vectors', () => {
   });
 
   for (const v of vectors) {
-    it(v.protocol_name, () => {
+    it(`${v.protocol_name}`, () => {
       const pattern = patternOf(v.protocol_name);
       const init = new HandshakeState(pattern, true, {
         prologue: hex(v.init_prologue),

@@ -1,10 +1,8 @@
 #![forbid(unsafe_code)]
 
-use std::future::Future;
-use std::io::{BufRead, Write};
+use std::io::Write;
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::PathBuf;
-use std::pin::Pin;
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
@@ -12,14 +10,10 @@ use std::time::Duration;
 use clap::{Parser, Subcommand};
 use qrcode::QrCode;
 use qrcode::render::unicode::Dense1x2;
-use rc4_core::clock::SystemClock;
-use rc4_core::devices::FileDeviceStore;
-use rc4_core::keystore::{FileKeyStore, KeyStore};
-use rc4_core::pairing::PairingManager;
-use rc4_core::session::{Approver, SessionDeps};
+use rc4_agent::{Agent, AgentConfig, AgentError};
+use rc4_core::session::Approver;
 use rc4_platform::Platform;
-use rc4_proto::Os;
-use rc4_server::{AssetSource, RunningServer, ServerConfig};
+use rc4_server::AssetSource;
 
 #[derive(Parser)]
 #[command(name = "rc4", version, about = "Control this computer from a phone")]
@@ -64,7 +58,7 @@ fn main() -> ExitCode {
         let platform = mac_platform();
         std::thread::spawn(move || {
             let code = run(args, (platform, None));
-            std::process::exit(if code == ExitCode::SUCCESS { 0 } else { 1 });
+            std::process::exit(i32::from(code != ExitCode::SUCCESS));
         });
         rc4_platform_macos::run_main_loop();
     }
@@ -94,6 +88,9 @@ fn run(args: ServeArgs, platform: PlatformParts) -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("rc4: {e}");
+            if matches!(e, AgentError::NoConfigDir) {
+                eprintln!("rc4: pass --data-dir");
+            }
             ExitCode::FAILURE
         }
     }
@@ -116,78 +113,26 @@ fn mac_platform() -> Arc<dyn Platform> {
 struct AutoApprover;
 
 impl Approver for AutoApprover {
-    fn approve<'a>(
-        &'a self,
-        device_name: &'a str,
-        code: &'a str,
-    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+    fn show_code(&self, device_name: &str, code: &str) -> bool {
         println!("Approved {device_name} automatically (code {code})");
-        Box::pin(async { true })
+        false
     }
 }
 
-/// One thread owns stdin for the whole run. Reading it per prompt left a blocked read behind
-/// every prompt that timed out, and that read swallowed the answer to the next prompt.
-struct StdinApprover {
-    lines: tokio::sync::Mutex<tokio::sync::mpsc::UnboundedReceiver<String>>,
-}
+struct TerminalApprover;
 
-impl StdinApprover {
-    fn new() -> Self {
-        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
-        std::thread::spawn(move || {
-            for line in std::io::stdin().lock().lines() {
-                let Ok(line) = line else { break };
-                if tx.send(line).is_err() {
-                    break;
-                }
-            }
-        });
-        Self {
-            lines: tokio::sync::Mutex::new(rx),
+impl Approver for TerminalApprover {
+    fn show_code(&self, device_name: &str, code: &str) -> bool {
+        println!("{device_name} wants to connect. Type this code on the phone: {code}");
+        true
+    }
+
+    fn finished(&self, device_name: &str, accepted: bool) {
+        if accepted {
+            println!("{device_name} connected.");
+        } else {
+            println!("{device_name} was refused: wrong code or no answer in time.");
         }
-    }
-}
-
-impl Approver for StdinApprover {
-    fn approve<'a>(
-        &'a self,
-        device_name: &'a str,
-        code: &'a str,
-    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
-        Box::pin(async move {
-            let mut lines = self.lines.lock().await;
-            while lines.try_recv().is_ok() {}
-            print!("{device_name} wants to connect. Type the code shown on the phone: ");
-            let _ = std::io::stdout().flush();
-            let typed = lines.recv().await;
-            let ok = typed.is_some_and(|t| code_matches(&t, code));
-            println!(
-                "{}",
-                if ok {
-                    "Connected."
-                } else {
-                    "Wrong code, refused."
-                }
-            );
-            ok
-        })
-    }
-}
-
-/// Typing the code, instead of answering y/n, makes the person actually compare the two screens.
-fn code_matches(typed: &str, code: &str) -> bool {
-    let digits: String = typed.chars().filter(|c| !c.is_whitespace()).collect();
-    digits == code
-}
-
-fn current_os() -> Os {
-    if cfg!(target_os = "macos") {
-        Os::Macos
-    } else if cfg!(target_os = "windows") {
-        Os::Windows
-    } else {
-        Os::Linux
     }
 }
 
@@ -197,6 +142,7 @@ type PlatformParts = (Arc<dyn Platform>, Option<axum::Router>);
 fn fake_platform() -> PlatformParts {
     use rc4_platform::fake::FakePlatform;
     let fake = Arc::new(FakePlatform::new(rc4_proto::ALL_ACTIONS.to_vec()));
+    seed_demo_state(&fake);
     let seen = fake.clone();
     let debug = axum::Router::new().route(
         "/debug/executed",
@@ -208,97 +154,100 @@ fn fake_platform() -> PlatformParts {
     (fake, Some(debug))
 }
 
+/// Lets every remote screen be clicked through, and covered by the browser tests, without a real computer.
+#[cfg(feature = "fake")]
+fn seed_demo_state(fake: &rc4_platform::fake::FakePlatform) {
+    use rc4_proto::{ActiveApp, AppInfo, AppKind, DesktopState, NowPlaying, PowerState, StatePush};
+    let app = |app_id: &str, name: &str, kind: AppKind, active: bool| AppInfo {
+        app_id: app_id.into(),
+        name: name.into(),
+        icon_url: None,
+        active,
+        kind,
+    };
+    fake.push(StatePush::Apps(vec![
+        app("com.spotify.client", "Spotify", AppKind::Player, true),
+        app("com.apple.Safari", "Safari", AppKind::Browser, false),
+        app("com.apple.finder", "Finder", AppKind::Generic, false),
+        app("com.apple.Notes", "Notes", AppKind::Generic, false),
+    ]));
+    fake.push(StatePush::ActiveApp(ActiveApp {
+        app_id: "com.spotify.client".into(),
+        name: "Spotify".into(),
+        kind: AppKind::Player,
+        actions: None,
+    }));
+    fake.push(StatePush::NowPlaying(NowPlaying {
+        title: Some("Demo track".into()),
+        artist: Some("rc4".into()),
+        art_url: None,
+        playing: true,
+        position_ms: None,
+    }));
+    fake.push(StatePush::Desktop(DesktopState {
+        current: Some(1),
+        total: Some(3),
+    }));
+    fake.push(StatePush::Power(PowerState {
+        locked: false,
+        screen_on: true,
+    }));
+}
+
 #[cfg(not(feature = "fake"))]
 fn fake_platform() -> PlatformParts {
     unreachable!("checked in main")
 }
 
-async fn serve(args: ServeArgs, (platform, extra_routes): PlatformParts) -> Result<(), String> {
+async fn serve(args: ServeArgs, (platform, extra_routes): PlatformParts) -> Result<(), AgentError> {
     let data_dir = match args.data_dir {
         Some(d) => d,
-        None => dirs::config_dir()
-            .ok_or("no config directory on this system; pass --data-dir")?
-            .join("rc4"),
+        None => rc4_agent::default_data_dir()?,
     };
-    std::fs::create_dir_all(&data_dir).map_err(|e| format!("{}: {e}", data_dir.display()))?;
-    let keypair = Arc::new(
-        FileKeyStore::new(data_dir.join("agent.key"))
-            .load_or_create()
-            .map_err(|e| e.to_string())?,
-    );
-    let devices =
-        Arc::new(FileDeviceStore::open(data_dir.join("devices.json")).map_err(|e| e.to_string())?);
-    let pairing = Arc::new(PairingManager::new(Arc::new(SystemClock)));
     let approver: Arc<dyn Approver> = if args.auto_approve {
         eprintln!(
             "WARNING: --auto-approve accepts every phone that scans the QR. Use it only in tests."
         );
         Arc::new(AutoApprover)
     } else {
-        Arc::new(StdinApprover::new())
+        Arc::new(TerminalApprover)
     };
-    let agent_name = gethostname::gethostname().to_string_lossy().into_owned();
-
     let assets = match args.remote_dir {
         Some(d) => AssetSource::Dir(d),
         None => AssetSource::Embedded,
     };
-    let factory = {
-        let (keypair, pairing) = (keypair.clone(), pairing.clone());
-        move || SessionDeps {
-            keypair: keypair.clone(),
-            devices: devices.clone(),
-            pairing: pairing.clone(),
-            platform: platform.clone(),
-            approver: approver.clone(),
-            clock: Arc::new(SystemClock),
-            agent_name: agent_name.clone(),
-            os: current_os(),
-        }
-    };
-    let last_port = args.port.saturating_add(9);
-    let server = rc4_server::serve(ServerConfig {
-        bind_ip: args.bind,
-        port_range: args.port..=last_port,
-        deps_factory: Arc::new(factory),
-        assets,
-        extra_routes,
-    })
-    .await
-    .map_err(|e| e.to_string())?;
+    let agent = Arc::new(
+        Agent::start(AgentConfig {
+            ports: args.port..=args.port.saturating_add(9),
+            bind: args.bind,
+            assets,
+            extra_routes,
+            ..AgentConfig::new(data_dir, platform, approver)
+        })
+        .await?,
+    );
 
-    println!("rc4 is listening on port {}", server.local_addr.port());
-    let fingerprint = rc4_crypto::fingerprint(&keypair.public);
-    let urls = server.lan_urls.clone();
-    tokio::spawn(async move {
+    println!("rc4 is listening on port {}", agent.port());
+    let printer = agent.clone();
+    let offers = tokio::spawn(async move {
         loop {
-            if pairing.active_offer().is_none() {
-                let offer = pairing.create_offer();
-                print_offer(&urls, &offer.token_b64, &fingerprint);
+            if printer.active_offer().is_none() {
+                let offer = printer.create_offer();
+                print_offer(&printer.pair_links(&offer));
             }
             tokio::time::sleep(Duration::from_secs(1)).await;
         }
     });
 
-    let RunningServer { shutdown, task, .. } = server;
-    tokio::select! {
-        _ = tokio::signal::ctrl_c() => {
-            let _ = shutdown.send(());
-            Ok(())
-        }
-        res = task => match res {
-            Ok(Ok(())) => Ok(()),
-            Ok(Err(e)) => Err(e.to_string()),
-            Err(e) => Err(e.to_string()),
-        },
-    }
+    let stop = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    let result = agent.run_until(stop).await;
+    offers.abort();
+    result
 }
 
-fn print_offer(urls: &[String], token: &str, fingerprint: &str) {
-    let full: Vec<String> = urls
-        .iter()
-        .map(|u| format!("{u}#pair={token}&k={fingerprint}"))
-        .collect();
+fn print_offer(full: &[String]) {
     let mut out = std::io::stdout().lock();
     if let Some(first) = full.first() {
         if let Ok(code) = QrCode::new(first.as_bytes()) {
@@ -309,25 +258,11 @@ fn print_offer(urls: &[String], token: &str, fingerprint: &str) {
             );
         }
         let _ = writeln!(out, "Scan the QR with the phone camera, or open:");
-        for u in &full {
+        for u in full {
             let _ = writeln!(out, "  {u}");
         }
         let _ = writeln!(out, "The code is valid for 2 minutes.");
         let _ = writeln!(out, "RC4_URL {first}");
     }
     let _ = out.flush();
-}
-
-#[cfg(test)]
-mod tests {
-    use super::code_matches;
-
-    #[test]
-    fn only_the_exact_code_approves() {
-        assert!(code_matches("4577", "4577"));
-        assert!(code_matches(" 45 77\n", "4577"));
-        assert!(!code_matches("y", "4577"));
-        assert!(!code_matches("4578", "4577"));
-        assert!(!code_matches("", "4577"));
-    }
 }

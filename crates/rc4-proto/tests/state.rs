@@ -1,3 +1,4 @@
+#![allow(clippy::unwrap_used)]
 use rc4_proto::{ActiveApp, AppKind, DesktopState, Outgoing, StatePush, VolumeState};
 
 #[test]
@@ -6,10 +7,25 @@ fn active_app_json() {
         app_id: "com.spotify.client".into(),
         name: "Spotify".into(),
         kind: AppKind::Player,
+        actions: None,
     }));
     assert_eq!(
         msg.to_json(),
         r#"{"v":1,"type":"state","key":"activeApp","value":{"appId":"com.spotify.client","name":"Spotify","kind":"player"}}"#
+    );
+}
+
+#[test]
+fn active_app_lists_menu_actions() {
+    let msg = Outgoing::State(StatePush::ActiveApp(ActiveApp {
+        app_id: "com.apple.Terminal".into(),
+        name: "Terminal".into(),
+        kind: AppKind::Generic,
+        actions: Some(vec!["edit.find".into()]),
+    }));
+    assert_eq!(
+        msg.to_json(),
+        r#"{"v":1,"type":"state","key":"activeApp","value":{"appId":"com.apple.Terminal","name":"Terminal","kind":"generic","actions":["edit.find"]}}"#
     );
 }
 

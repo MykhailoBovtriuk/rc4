@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { EventLog } from '../log.ts';
+import type { EventLog } from '../../lib/log.ts';
 
 const time = (t: number) => new Date(t).toISOString().slice(11, 23);
 

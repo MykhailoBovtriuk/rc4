@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseHash } from '../src/pairing/parseHash.ts';
+import { parseHash } from '../src/lib/pairing/parseHash.ts';
 
 describe('parseHash', () => {
   it('reads the token and the fingerprint', () => {

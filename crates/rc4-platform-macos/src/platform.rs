@@ -9,7 +9,7 @@ use tokio::sync::broadcast;
 
 use crate::chords::{self, Chord};
 use crate::events::{self, MediaKey, Pointer};
-use crate::hotkeys::SpaceHotkeys;
+use crate::hotkeys::{self, SpaceHotkeys};
 use crate::kind::{MUSIC, SPOTIFY};
 use crate::{apps, audio, nowplaying, system};
 
@@ -17,7 +17,9 @@ const TICK: Duration = Duration::from_millis(500);
 const NOW_PLAYING_EVERY: u32 = 4;
 
 /// Actions the core handles itself, or that need the hotkeys checked first.
-const NOT_PLATFORM: &[&str] = &["session.forget"];
+/// power.lock and power.sleep are held back: the phone can neither unlock nor
+/// wake the Mac again, so either leaves the user stuck until they reach the keyboard.
+const NOT_PLATFORM: &[&str] = &["session.forget", "power.lock", "power.sleep"];
 
 pub fn capabilities_for(hotkeys: &SpaceHotkeys) -> Vec<&'static str> {
     ALL_ACTIONS
@@ -25,8 +27,6 @@ pub fn capabilities_for(hotkeys: &SpaceHotkeys) -> Vec<&'static str> {
         .copied()
         .filter(|a| !NOT_PLATFORM.contains(a))
         .filter(|a| match *a {
-            "desktop.prev" => hotkeys.left.is_some(),
-            "desktop.next" => hotkeys.right.is_some(),
             "desktop.goto" => hotkeys.goto.iter().any(Option::is_some),
             _ => true,
         })
@@ -42,7 +42,10 @@ struct Shared {
 impl Shared {
     /// Sends only when the value changed, unless `force` (an explicit `*.list`).
     fn publish(&self, state: StatePush, force: bool) {
-        let mut snapshot = self.snapshot.lock().unwrap_or_else(|e| e.into_inner());
+        let mut snapshot = self
+            .snapshot
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         match snapshot
             .iter_mut()
             .find(|s| discriminant(*s) == discriminant(&state))
@@ -58,7 +61,7 @@ impl Shared {
     fn running_players(&self) -> Vec<String> {
         self.players_running
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
     }
 
@@ -78,7 +81,7 @@ impl Shared {
         *self
             .players_running
             .lock()
-            .unwrap_or_else(|e| e.into_inner()) = players;
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = players;
         self.publish(StatePush::Apps(list), force);
     }
 
@@ -159,11 +162,6 @@ impl MacPlatform {
         self.shared.publish(StatePush::Volume(audio::get()?), false);
         Ok(())
     }
-
-    fn space(&self, pick: impl Fn(&SpaceHotkeys) -> Option<Chord>) -> Result<(), PlatformError> {
-        let chord = pick(&SpaceHotkeys::load()).ok_or(PlatformError::Unsupported)?;
-        events::post_chord(chord)
-    }
 }
 
 impl Default for MacPlatform {
@@ -216,10 +214,10 @@ impl Platform for MacPlatform {
             Action::PointerClick { button, count } => self.pointer.click(button, count),
             Action::PointerDown { button } => self.pointer.down(button),
             Action::PointerUp { button } => self.pointer.up(button),
-            Action::DesktopNext => self.space(|h| h.right),
-            Action::DesktopPrev => self.space(|h| h.left),
+            Action::DesktopNext => space(|h| h.right),
+            Action::DesktopPrev => space(|h| h.left),
             Action::DesktopGoto { index } => {
-                self.space(|h| h.goto.get(usize::from(index) - 1).copied().flatten())
+                space(|h| h.goto.get(usize::from(index) - 1).copied().flatten())
             }
             Action::DesktopOverview => system::mission_control(None),
             Action::DesktopShowDesktop => system::mission_control(Some("1")),
@@ -229,7 +227,10 @@ impl Platform for MacPlatform {
                 Ok(())
             }
             Action::PowerWake => system::wake(),
-            Action::PowerScreenOff => system::pmset("displaysleepnow"),
+            Action::PowerScreenOff => {
+                nowplaying::pause(&self.shared.running_players());
+                system::pmset("displaysleepnow")
+            }
             Action::PowerLock => events::post_chord(chords::LOCK_SCREEN),
             Action::PowerSleep { .. } => system::pmset("sleepnow"),
             Action::SessionForget => Ok(()),
@@ -245,11 +246,21 @@ impl Platform for MacPlatform {
         self.shared
             .snapshot
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
     }
 
     fn icon_png(&self, app_id: &str) -> Option<Vec<u8>> {
         self.icons.get(app_id)
     }
+}
+
+fn space(pick: impl Fn(&SpaceHotkeys) -> Option<Chord>) -> Result<(), PlatformError> {
+    events::ensure_trusted()?;
+    let mut hotkeys = SpaceHotkeys::load();
+    if pick(&hotkeys).is_none() && hotkeys::enable_arrows(&hotkeys) {
+        hotkeys = SpaceHotkeys::load();
+    }
+    let chord = pick(&hotkeys).ok_or(PlatformError::Unsupported)?;
+    events::post_chord(chord)
 }

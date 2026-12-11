@@ -5,7 +5,14 @@ use std::ptr;
 use rc4_platform::PlatformError;
 use rc4_proto::VolumeState;
 
-use crate::ffi::*;
+use crate::ffi::{
+    AudioHardwareServiceGetPropertyData, AudioHardwareServiceHasProperty,
+    AudioHardwareServiceSetPropertyData, AudioObjectGetPropertyData, AudioObjectHasProperty,
+    AudioObjectID, AudioObjectPropertyAddress, OSStatus, kAudioDevicePropertyMute,
+    kAudioDevicePropertyScopeOutput, kAudioHardwarePropertyDefaultOutputDevice,
+    kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioObjectPropertyElementMain,
+    kAudioObjectPropertyScopeGlobal, kAudioObjectSystemObject,
+};
 
 fn address(selector: u32, scope: u32) -> AudioObjectPropertyAddress {
     AudioObjectPropertyAddress {
@@ -35,10 +42,10 @@ pub fn default_output() -> Result<AudioObjectID, PlatformError> {
     let code = unsafe {
         AudioObjectGetPropertyData(
             kAudioObjectSystemObject,
-            &addr,
+            &raw const addr,
             0,
             ptr::null(),
-            &mut size,
+            &raw mut size,
             (&raw mut id).cast::<c_void>(),
         )
     };
@@ -74,7 +81,7 @@ pub fn get() -> Result<VolumeState, PlatformError> {
             &VOLUME,
             0,
             ptr::null(),
-            &mut size,
+            &raw mut size,
             (&raw mut level).cast::<c_void>(),
         )
     };
@@ -89,7 +96,7 @@ pub fn get() -> Result<VolumeState, PlatformError> {
                 &MUTE,
                 0,
                 ptr::null(),
-                &mut size,
+                &raw mut size,
                 (&raw mut muted).cast::<c_void>(),
             )
         };

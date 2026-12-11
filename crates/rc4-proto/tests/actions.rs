@@ -1,3 +1,4 @@
+#![allow(clippy::unwrap_used)]
 use rc4_proto::{ALL_ACTIONS, Action, ErrorCode};
 use serde_json::{Value, json};
 
@@ -76,7 +77,7 @@ fn parse_edge_values() {
 #[test]
 fn parse_invalid_cases() {
     let cases: Vec<(&str, Option<Value>)> = vec![
-        ("volume.set", Some(json!({"level": 1.0000001}))),
+        ("volume.set", Some(json!({"level": 1.000_000_1}))),
         ("volume.set", Some(json!({"level": "0.5"}))),
         ("volume.set", Some(json!({"level": "NaN"}))),
         ("volume.step", Some(json!({"delta": 0}))),

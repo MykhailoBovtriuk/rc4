@@ -13,16 +13,16 @@ pub struct AudioObjectPropertyAddress {
     pub element: u32,
 }
 
-const fn fourcc(s: &[u8; 4]) -> u32 {
-    u32::from_be_bytes(*s)
+const fn fourcc(s: [u8; 4]) -> u32 {
+    u32::from_be_bytes(s)
 }
 
 pub const kAudioObjectSystemObject: AudioObjectID = 1;
-pub const kAudioHardwarePropertyDefaultOutputDevice: u32 = fourcc(b"dOut");
-pub const kAudioHardwareServiceDeviceProperty_VirtualMainVolume: u32 = fourcc(b"vmvc");
-pub const kAudioDevicePropertyMute: u32 = fourcc(b"mute");
-pub const kAudioObjectPropertyScopeGlobal: u32 = fourcc(b"glob");
-pub const kAudioDevicePropertyScopeOutput: u32 = fourcc(b"outp");
+pub const kAudioHardwarePropertyDefaultOutputDevice: u32 = fourcc(*b"dOut");
+pub const kAudioHardwareServiceDeviceProperty_VirtualMainVolume: u32 = fourcc(*b"vmvc");
+pub const kAudioDevicePropertyMute: u32 = fourcc(*b"mute");
+pub const kAudioObjectPropertyScopeGlobal: u32 = fourcc(*b"glob");
+pub const kAudioDevicePropertyScopeOutput: u32 = fourcc(*b"outp");
 pub const kAudioObjectPropertyElementMain: u32 = 0;
 
 #[link(name = "CoreAudio", kind = "framework")]
@@ -41,7 +41,7 @@ unsafe extern "C" {
 
 #[link(name = "AudioToolbox", kind = "framework")]
 unsafe extern "C" {
-    /// The virtual main volume only exists through AudioHardwareService.
+    /// The virtual main volume only exists through `AudioHardwareService`.
     pub fn AudioHardwareServiceSetPropertyData(
         id: AudioObjectID,
         addr: *const AudioObjectPropertyAddress,
@@ -85,4 +85,29 @@ pub const kIOPMUserActiveLocal: u32 = 0;
 #[link(name = "CoreGraphics", kind = "framework")]
 unsafe extern "C" {
     pub fn CGSessionCopyCurrentDictionary() -> *const c_void;
+}
+
+pub const kCFNumberSInt64Type: i32 = 4;
+
+#[link(name = "CoreFoundation", kind = "framework")]
+unsafe extern "C" {
+    pub fn CFRelease(cf: *const c_void);
+    pub fn CFGetTypeID(cf: *const c_void) -> usize;
+    pub fn CFArrayGetTypeID() -> usize;
+    pub fn CFStringGetTypeID() -> usize;
+    pub fn CFNumberGetTypeID() -> usize;
+    pub fn CFArrayGetCount(array: *const c_void) -> isize;
+    pub fn CFArrayGetValueAtIndex(array: *const c_void, index: isize) -> *const c_void;
+    pub fn CFNumberGetValue(number: *const c_void, kind: i32, value: *mut c_void) -> bool;
+}
+
+#[link(name = "ApplicationServices", kind = "framework")]
+unsafe extern "C" {
+    pub fn AXUIElementCreateApplication(pid: i32) -> *const c_void;
+    pub fn AXUIElementCopyAttributeValue(
+        element: *const c_void,
+        attribute: *const c_void,
+        value: *mut *const c_void,
+    ) -> i32;
+    pub fn AXUIElementSetMessagingTimeout(element: *const c_void, seconds: f32) -> i32;
 }
