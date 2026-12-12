@@ -31,7 +31,7 @@ enum Command {
 #[derive(clap::Args)]
 struct ServeArgs {
     /// Use a fake platform that only records actions (needs the `fake` build feature).
-    /// Without it the real adapter of this OS runs (macOS only so far).
+    /// Without it the real adapter of this OS runs (macOS and Windows so far).
     #[arg(long)]
     fake: bool,
     /// Approve every pairing request without asking. For automated tests only.
@@ -61,6 +61,11 @@ fn main() -> ExitCode {
             std::process::exit(i32::from(code != ExitCode::SUCCESS));
         });
         rc4_platform_macos::run_main_loop();
+    }
+    #[cfg(windows)]
+    if !args.fake {
+        let platform: Arc<dyn Platform> = Arc::new(rc4_platform_windows::WindowsPlatform::new());
+        return run(args, (platform, None));
     }
     if !args.fake {
         eprintln!("rc4: there is no adapter for this OS yet; run with --fake");

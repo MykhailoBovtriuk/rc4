@@ -15,10 +15,20 @@ const ALLOWED_INTERNAL = {
   'rc4-crypto': ['rc4-proto'],
   'rc4-platform': ['rc4-proto'],
   'rc4-platform-macos': ['rc4-platform', 'rc4-proto'],
+  'rc4-platform-windows': ['rc4-platform', 'rc4-proto'],
   'rc4-core': ['rc4-crypto', 'rc4-platform', 'rc4-proto'],
   'rc4-server': ['rc4-core', 'rc4-crypto', 'rc4-platform', 'rc4-proto'],
   'rc4-agent': ['rc4-core', 'rc4-crypto', 'rc4-platform', 'rc4-proto', 'rc4-server'],
-  'rc4-cli': ['rc4-agent', 'rc4-core', 'rc4-crypto', 'rc4-platform', 'rc4-platform-macos', 'rc4-proto', 'rc4-server'],
+  'rc4-cli': [
+    'rc4-agent',
+    'rc4-core',
+    'rc4-crypto',
+    'rc4-platform',
+    'rc4-platform-macos',
+    'rc4-platform-windows',
+    'rc4-proto',
+    'rc4-server',
+  ],
   'rc4-desktop': ['rc4-agent', 'rc4-core', 'rc4-platform', 'rc4-platform-macos', 'rc4-proto', 'rc4-server'],
 };
 
@@ -28,6 +38,7 @@ const FORBIDDEN_EXTERNAL = {
   'rc4-crypto': ['axum', 'tokio', 'tauri'],
   'rc4-platform': ['axum', 'tauri', 'mdns-sd', 'if-addrs'],
   'rc4-platform-macos': ['axum', 'tauri', 'mdns-sd', 'if-addrs'],
+  'rc4-platform-windows': ['axum', 'tauri', 'mdns-sd', 'if-addrs'],
   'rc4-core': ['axum', 'tauri', 'mdns-sd', 'if-addrs', 'objc2', 'objc2-app-kit'],
 };
 

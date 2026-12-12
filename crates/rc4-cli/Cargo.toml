@@ -32,3 +32,6 @@ tokio = { workspace = true, features = ["rt-multi-thread", "macros", "signal", "
 
 [target.'cfg(target_os = "macos")'.dependencies]
 rc4-platform-macos = { path = "../rc4-platform-macos" }
+
+[target.'cfg(windows)'.dependencies]
+rc4-platform-windows = { path = "../rc4-platform-windows" }

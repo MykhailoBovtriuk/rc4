@@ -3509,6 +3509,7 @@ dependencies = [
  "rc4-crypto",
  "rc4-platform",
  "rc4-platform-macos",
+ "rc4-platform-windows",
  "rc4-proto",
  "rc4-server",
  "serde_json",
@@ -3598,6 +3599,18 @@ dependencies = [
  "rc4-proto",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "rc4-platform-windows"
+version = "0.0.1"
+dependencies = [
+ "png",
+ "rc4-platform",
+ "rc4-proto",
+ "serde_json",
+ "tokio",
+ "windows",
 ]
 
 [[package]]

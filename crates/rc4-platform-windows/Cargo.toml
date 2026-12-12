@@ -1,0 +1,49 @@
+[package]
+name = "rc4-platform-windows"
+description = "rc4 Windows backend: volume, media, apps, input, virtual desktops, displays and power"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+png = "0.18.1"
+rc4-proto = { path = "../rc4-proto" }
+
+[dev-dependencies]
+rc4-platform = { path = "../rc4-platform" }
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+rc4-platform = { path = "../rc4-platform" }
+tokio = { workspace = true, features = ["sync"] }
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "0.62.2"
+features = [
+  "Foundation",
+  "Media_Control",
+  "Win32_Foundation",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Power",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Registry",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_Shutdown",
+  "Win32_System_StationsAndDesktops",
+  "Win32_System_Threading",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+]
