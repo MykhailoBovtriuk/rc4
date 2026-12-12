@@ -1,3 +1,4 @@
+#![allow(clippy::unwrap_used)]
 use rc4_proto::{Action, ErrorCode, Incoming, MAX_MESSAGE_BYTES, Outgoing, decode_incoming};
 
 #[test]

@@ -1,0 +1,30 @@
+[package]
+name = "rc4-agent"
+description = "rc4 agent assembly: keys, devices, pairing offers and the server, shared by the CLI and the desktop app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+axum = "0.8.9"
+dirs = "7.0.0"
+gethostname = "1.1.0"
+mdns-sd = { version = "0.22.1", default-features = false }
+rc4-core = { path = "../rc4-core" }
+rc4-crypto = { path = "../rc4-crypto" }
+rc4-platform = { path = "../rc4-platform" }
+rc4-proto = { path = "../rc4-proto" }
+rc4-server = { path = "../rc4-server" }
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "time", "sync"] }
+
+[dev-dependencies]
+rc4-platform = { path = "../rc4-platform", features = ["fake"] }
+serde_json.workspace = true
+tempfile = "3.27"
+tokio = { workspace = true, features = ["rt-multi-thread", "time", "sync", "macros"] }

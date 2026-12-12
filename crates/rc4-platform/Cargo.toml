@@ -1,0 +1,27 @@
+[package]
+name = "rc4-platform"
+description = "rc4 platform abstraction: the trait every OS backend implements, plus a fake for tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+fake = []
+
+[dependencies]
+rc4-proto = { path = "../rc4-proto" }
+thiserror.workspace = true
+tokio = { workspace = true, features = ["sync"] }
+
+[dev-dependencies]
+rc4-platform = { path = ".", features = ["fake"] }
+tokio = { workspace = true, features = ["sync", "rt", "macros"] }
+
+[[test]]
+name = "fake"
+required-features = ["fake"]

@@ -1,0 +1,29 @@
+[package]
+name = "rc4-crypto"
+description = "rc4 Noise handshakes, transport encryption, key fingerprints and pairing codes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64 = "0.23.1"
+blake2 = "0.11.0"
+curve25519-dalek = { version = "5.1.0", default-features = false, features = ["zeroize"] }
+rc4-proto = { path = "../rc4-proto" }
+snow = { version = "0.10.3", default-features = false, features = ["std", "use-chacha20poly1305", "use-blake2", "use-curve25519", "use-getrandom"] }
+thiserror.workspace = true
+zeroize = "1.9.2"
+
+[features]
+test-vectors = []
+
+[dev-dependencies]
+hex = "0.4.3"
+rc4-crypto = { path = ".", features = ["test-vectors"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true

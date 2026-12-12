@@ -1,0 +1,29 @@
+[package]
+name = "rc4-server"
+description = "rc4 agent HTTP and WebSocket server: serves the web remote and carries Noise sessions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+axum = { version = "0.8.9", features = ["ws"] }
+futures-util = "0.3.34"
+if-addrs = "0.16"
+rc4-core = { path = "../rc4-core" }
+rc4-crypto = { path = "../rc4-crypto" }
+rc4-platform = { path = "../rc4-platform" }
+rc4-proto = { path = "../rc4-proto" }
+rust-embed = "8.14"
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "net", "time", "sync", "macros"] }
+
+[dev-dependencies]
+rc4-platform = { path = "../rc4-platform", features = ["fake"] }
+reqwest = { version = "0.13", default-features = false }
+tempfile = "3.27"
+tokio-tungstenite = "0.29"

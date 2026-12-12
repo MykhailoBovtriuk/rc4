@@ -1,0 +1,136 @@
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, OnceLock};
+
+use rc4_agent::{Agent, AgentConfig, AgentError};
+use rc4_platform::Platform;
+use tauri::{AppHandle, Manager};
+
+use crate::settings::Settings;
+use crate::state::{DesktopApprover, Shared};
+use crate::{app, i18n, tray_menu};
+
+fn data_dir() -> Result<PathBuf, AgentError> {
+    match std::env::var_os("RC4_DATA_DIR") {
+        Some(dir) => Ok(dir.into()),
+        None => rc4_agent::default_data_dir(),
+    }
+}
+
+#[cfg(feature = "fake")]
+fn fake_platform() -> Option<Arc<dyn Platform>> {
+    std::env::var_os("RC4_FAKE").map(|_| {
+        Arc::new(rc4_platform::fake::FakePlatform::new(
+            rc4_proto::ALL_ACTIONS.to_vec(),
+        )) as Arc<dyn Platform>
+    })
+}
+
+#[cfg(not(feature = "fake"))]
+fn fake_platform() -> Option<Arc<dyn Platform>> {
+    None
+}
+
+/// Test builds let a browser test read the QR link instead of scanning it.
+#[cfg(feature = "fake")]
+fn debug_routes(app: &AppHandle) -> Option<axum::Router> {
+    let app = app.clone();
+    Some(axum::Router::new().route(
+        "/debug/pair-link",
+        axum::routing::get(move || {
+            let link = app
+                .state::<Shared>()
+                .agent()
+                .map(|a| a.pair_link().url)
+                .unwrap_or_default();
+            async move { link }
+        }),
+    ))
+}
+
+#[cfg(not(feature = "fake"))]
+fn debug_routes(_: &AppHandle) -> Option<axum::Router> {
+    None
+}
+
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "only macOS has an adapter; other OSes return an error"
+)]
+fn platform() -> Result<Arc<dyn Platform>, &'static str> {
+    if let Some(p) = fake_platform() {
+        return Ok(p);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Ok(Arc::new(rc4_platform_macos::MacPlatform::new()))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Err("there is no adapter for this system yet")
+    }
+}
+
+pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = data_dir()?;
+    std::fs::create_dir_all(&dir).map_err(|source| AgentError::DataDir {
+        path: dir.clone(),
+        source,
+    })?;
+    let settings_path = dir.join("settings.json");
+    let settings = Settings::load(&settings_path);
+    app.manage(Shared {
+        agent: OnceLock::new(),
+        locale: i18n::system(),
+        settings_path,
+        settings: Mutex::new(settings),
+        ask: Mutex::new(None),
+        paired_name: Mutex::new(None),
+        connected: Mutex::new(HashMap::default()),
+        mdns: Mutex::new(None),
+    });
+    let cfg = AgentConfig {
+        extra_routes: if fake_platform().is_some() {
+            debug_routes(app)
+        } else {
+            None
+        },
+        ..AgentConfig::new(
+            dir,
+            platform()?,
+            Arc::new(DesktopApprover { app: app.clone() }),
+        )
+    };
+    let agent = Arc::new(tauri::async_runtime::block_on(Agent::start(cfg))?);
+    announce(app, &agent);
+    agent.set_natural_scroll(settings.natural_scroll);
+    let first_run = agent.devices().is_empty();
+    let _ = app.state::<Shared>().agent.set(agent.clone());
+    tauri::async_runtime::spawn(async move {
+        let _ = agent.run_until(std::future::pending()).await;
+    });
+
+    tray_menu::build_tray(app)?;
+    if first_run {
+        app::set_dock(app, true);
+        app::show_onboarding(app, false);
+    } else {
+        app::set_dock(app, settings.show_in_dock);
+    }
+    Ok(())
+}
+
+/// Re-announced on every IP change would be nicer; for now the address is fixed at start and the
+/// QR (which carries the IP) is what keeps working when the network changes.
+fn announce(app: &AppHandle, agent: &Agent) {
+    let found = rc4_agent::mdns::announce(&rc4_agent::host_name(), agent.port(), &agent.lan_ips());
+    crate::state::set(&app.state::<Shared>().mdns, found);
+}
+
+pub fn address(shared: &Shared, agent: &Agent) -> String {
+    let host = crate::state::with(&shared.mdns, |m| m.as_ref().map(|a| a.host().to_string()));
+    match host {
+        Some(h) => format!("{h}:{}", agent.port()),
+        None => crate::commands::address(&agent.lan_urls()),
+    }
+}

@@ -1,0 +1,37 @@
+[package]
+name = "rc4-cli"
+description = "rc4 command line: runs the agent headless"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "rc4"
+path = "src/main.rs"
+
+[features]
+fake = ["rc4-platform/fake"]
+
+[dependencies]
+axum = "0.8.9"
+clap = { version = "4.6", features = ["derive"] }
+qrcode = { version = "0.15", default-features = false, features = ["std"] }
+rc4-agent = { path = "../rc4-agent" }
+rc4-core = { path = "../rc4-core" }
+rc4-crypto = { path = "../rc4-crypto" }
+rc4-platform = { path = "../rc4-platform" }
+rc4-proto = { path = "../rc4-proto" }
+rc4-server = { path = "../rc4-server" }
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "signal", "time", "sync"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+rc4-platform-macos = { path = "../rc4-platform-macos" }
+
+[target.'cfg(windows)'.dependencies]
+rc4-platform-windows = { path = "../rc4-platform-windows" }
