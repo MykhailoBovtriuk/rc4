@@ -6,10 +6,10 @@ use rc4_proto::{ActiveApp, AppInfo};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumChildWindows, EnumWindows, GCLP_HICON, GW_OWNER, GWL_EXSTYLE, GetClassLongPtrW,
-    GetClassNameW, GetForegroundWindow, GetWindow, GetWindowLongW, GetWindowTextLengthW, HICON,
-    IsIconic, IsWindowVisible, PostMessageW, SW_MINIMIZE, SW_RESTORE, SetForegroundWindow,
-    ShowWindow, WM_CLOSE, WS_EX_TOOLWINDOW,
+    EnumChildWindows, EnumWindows, GCLP_HICON, GW_OWNER, GWL_EXSTYLE, GetClassNameW,
+    GetForegroundWindow, GetWindow, GetWindowLongW, GetWindowTextLengthW, HICON, IsIconic,
+    IsWindowVisible, PostMessageW, SW_MINIMIZE, SW_RESTORE, SetForegroundWindow, ShowWindow,
+    WM_CLOSE, WS_EX_TOOLWINDOW,
 };
 use windows::core::BOOL;
 
@@ -127,8 +127,7 @@ pub fn display_name(path: &str, app_id: &str) -> String {
         let mut chars = stem.chars();
         chars
             .next()
-            .map(|c| c.to_uppercase().chain(chars).collect())
-            .unwrap_or_default()
+            .map_or_default(|c| c.to_uppercase().chain(chars).collect())
     })
 }
 
@@ -264,7 +263,13 @@ pub fn minimize_front() -> Result<(), PlatformError> {
 
 /// Store apps keep their icons outside the exe; their window class still has one.
 fn class_icon(hwnd: HWND) -> Option<HICON> {
+    // 32-bit user32.dll has no GetClassLongPtrW.
+    #[cfg(target_pointer_width = "64")]
+    use windows::Win32::UI::WindowsAndMessaging::GetClassLongPtrW as class_long;
+    #[cfg(target_pointer_width = "32")]
+    use windows::Win32::UI::WindowsAndMessaging::GetClassLongW as class_long;
+
     // SAFETY: reads a class field of a window that may have closed; 0 means none.
-    let raw = unsafe { GetClassLongPtrW(hwnd, GCLP_HICON) };
-    (raw != 0).then(|| HICON(raw as *mut _))
+    let raw = unsafe { class_long(hwnd, GCLP_HICON) };
+    (raw != 0).then_some(HICON(raw as *mut _))
 }

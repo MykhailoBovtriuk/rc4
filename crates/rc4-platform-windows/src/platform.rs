@@ -201,11 +201,11 @@ impl Platform for WindowsPlatform {
                 audio::set_muted(muted)?;
                 self.volume_changed()
             }
-            Action::PointerMove { dx, dy } => self.pointer.move_by(dx, dy),
+            Action::PointerMove { dx, dy } => input::move_by(dx, dy),
             Action::PointerScroll { dx, dy } => self.pointer.scroll(dx, dy),
-            Action::PointerClick { button, count } => self.pointer.click(button, count),
-            Action::PointerDown { button } => self.pointer.down(button),
-            Action::PointerUp { button } => self.pointer.up(button),
+            Action::PointerClick { button, count } => input::click(button, count),
+            Action::PointerDown { button } => input::down(button),
+            Action::PointerUp { button } => input::up(button),
             _ => self.execute_other(action),
         }
     }

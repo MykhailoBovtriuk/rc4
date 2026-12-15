@@ -1,4 +1,11 @@
 [graph]
+targets = [
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+  "x86_64-pc-windows-msvc",
+  "i686-pc-windows-msvc",
+  "aarch64-pc-windows-msvc",
+]
 all-features = true
 
 [advisories]
@@ -23,6 +30,8 @@ confidence-threshold = 0.9
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# Applies to crates with publish = false only.
+allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"

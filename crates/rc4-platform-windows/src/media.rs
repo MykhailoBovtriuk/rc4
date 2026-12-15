@@ -14,7 +14,7 @@ fn session() -> Option<Session> {
     com_init();
     Manager::RequestAsync()
         .ok()?
-        .get()
+        .join()
         .ok()?
         .GetCurrentSession()
         .ok()
@@ -28,7 +28,7 @@ fn text(s: windows::core::Result<windows::core::HSTRING>) -> Option<String> {
 /// media controls (Spotify, browsers, Media Player).
 pub fn now_playing() -> Option<NowPlaying> {
     let session = session()?;
-    let props = session.TryGetMediaPropertiesAsync().ok()?.get().ok()?;
+    let props = session.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
     let status = session.GetPlaybackInfo().ok()?.PlaybackStatus().ok()?;
     let position = session
         .GetTimelineProperties()
@@ -49,7 +49,7 @@ pub fn pause_within(limit: Duration) {
     let (done, wait) = mpsc::channel();
     std::thread::spawn(move || {
         if let Some(op) = session().and_then(|s| s.TryPauseAsync().ok()) {
-            let _ = op.get();
+            let _ = op.join();
         }
         let _ = done.send(());
     });
@@ -62,6 +62,6 @@ pub fn seek(position_ms: u64) -> bool {
     };
     session()
         .and_then(|s| s.TryChangePlaybackPositionAsync(ticks).ok())
-        .and_then(|op| op.get().ok())
+        .and_then(|op| op.join().ok())
         .unwrap_or(false)
 }

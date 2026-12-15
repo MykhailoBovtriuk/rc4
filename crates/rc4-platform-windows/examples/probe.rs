@@ -28,16 +28,14 @@ fn main() {
                 }
             }
         }
-        Some("icon") => match platform.icon_png(&args[1]) {
-            Some(png) => {
-                std::fs::write(&args[2], &png).unwrap();
-                println!("{} bytes", png.len());
-            }
-            None => {
+        Some("icon") => {
+            let Some(png) = platform.icon_png(&args[1]) else {
                 eprintln!("no icon for {}", args[1]);
                 std::process::exit(1);
-            }
-        },
+            };
+            std::fs::write(&args[2], &png).unwrap();
+            println!("{} bytes", png.len());
+        }
         Some("run") => {
             let raw = args
                 .get(2)

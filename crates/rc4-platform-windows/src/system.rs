@@ -148,9 +148,8 @@ pub fn wake() -> Result<(), PlatformError> {
     SCREEN_OFF.store(false, Ordering::Relaxed);
     // SAFETY: only sets this thread's execution state flags.
     unsafe { SetThreadExecutionState(ES_DISPLAY_REQUIRED) };
-    let pointer = crate::input::Pointer::default();
-    pointer.move_by(1.0, 0.0)?;
-    pointer.move_by(-1.0, 0.0)
+    crate::input::move_by(1.0, 0.0)?;
+    crate::input::move_by(-1.0, 0.0)
 }
 
 pub fn screen_off() -> Result<(), PlatformError> {
@@ -175,7 +174,7 @@ pub fn lock() -> Result<(), PlatformError> {
 
 pub fn sleep() -> Result<(), PlatformError> {
     // SAFETY: no pointers; FALSE, FALSE, FALSE = sleep, allow wake events.
-    if unsafe { SetSuspendState(false, false, false) }.as_bool() {
+    if unsafe { SetSuspendState(false, false, false) } {
         Ok(())
     } else {
         Err(PlatformError::Internal("sleep was refused".into()))
@@ -245,7 +244,11 @@ pub fn exe_icon_pixels(path: &str, size: u32) -> Option<(u32, u32, Vec<u8>)> {
     let mut icon = HICON::default();
     // SAFETY: icon is a valid out pointer; icon_pixels destroys it.
     unsafe { SHDefExtractIconW(PCWSTR(path.as_ptr()), 0, 0, Some(&raw mut icon), None, size) }
+        .ok()
         .ok()?;
+    if icon.is_invalid() {
+        return None;
+    }
     icon_pixels(icon, size, true)
 }
 
@@ -253,14 +256,16 @@ pub fn exe_icon_pixels(path: &str, size: u32) -> Option<(u32, u32, Vec<u8>)> {
 /// (a window class's shared icon must not be).
 pub fn icon_pixels(icon: HICON, size: u32, owned: bool) -> Option<(u32, u32, Vec<u8>)> {
     let side = i32::try_from(size).ok()?;
-    let mut info = BITMAPINFO::default();
-    info.bmiHeader = BITMAPINFOHEADER {
-        biSize: u32::try_from(size_of::<BITMAPINFOHEADER>()).ok()?,
-        biWidth: side,
-        biHeight: -side,
-        biPlanes: 1,
-        biBitCount: 32,
-        biCompression: BI_RGB.0,
+    let info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: u32::try_from(size_of::<BITMAPINFOHEADER>()).ok()?,
+            biWidth: side,
+            biHeight: -side,
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
         ..Default::default()
     };
     let mut bits: *mut c_void = std::ptr::null_mut();

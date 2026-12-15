@@ -310,8 +310,8 @@
       async function latest() {
         try {
           const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);
-          if (!res.ok) return null;
-          return await res.json();
+          if (res.status === 404) return 'none';
+          return res.ok ? await res.json() : null;
         } catch {
           return null;
         }
@@ -320,10 +320,18 @@
       (async () => {
         const [os, release] = await Promise.all([detect(), latest()]);
         const primary = document.getElementById('primary');
-        if (!release) {
+        if (release === 'none') {
           document.getElementById('dl-sub').textContent =
             'The first release is on its way. Watch the GitHub repository to hear when it lands.';
           for (const a of document.querySelectorAll('[data-file]')) a.href = `https://github.com/${REPO}/releases`;
+          return;
+        }
+        // GitHub allows 60 anonymous API calls an hour per IP; without an answer the static links still work.
+        if (!release) {
+          if (os) {
+            primary.href = LATEST + FILES[os][0];
+            document.getElementById('primary-label').textContent = FILES[os][1];
+          }
           return;
         }
         const names = new Set((release.assets || []).map((a) => a.name));

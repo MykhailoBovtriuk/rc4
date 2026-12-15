@@ -1,6 +1,7 @@
 name: Release
 
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 
@@ -68,6 +69,8 @@ jobs:
           path: rc4-windows-${{ matrix.arch }}-setup.exe
 
   publish:
+    # A manual run only builds: its installers stay in the run's artifacts.
+    if: startsWith(github.ref, 'refs/tags/')
     needs: [macos, windows]
     runs-on: ubuntu-24.04
     permissions:
@@ -78,6 +81,7 @@ jobs:
           path: dist
           merge-multiple: true
       # The download page links to releases/latest/download/<name>, so the file names never change.
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "rc4 $GITHUB_REF_NAME" --generate-notes
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "rc4 $GITHUB_REF_NAME" --generate-notes --prerelease="$PRERELEASE"
         env:
+          PRERELEASE: ${{ contains(github.ref_name, '-') }}
           GH_TOKEN: ${{ github.token }}

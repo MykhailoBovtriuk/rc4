@@ -16,7 +16,7 @@ pub fn internal(e: impl Display) -> PlatformError {
     PlatformError::Internal(e.to_string())
 }
 
-/// COM must be initialised on every thread that touches Core Audio or WinRT;
+/// COM must be initialised on every thread that touches Core Audio or `WinRT`;
 /// a second call on the same thread is harmless.
 pub fn com_init() {
     // SAFETY: no reserved pointer; the result only says whether COM was already up.

@@ -137,10 +137,10 @@ pub fn open_permission(name: String) -> Result<(), String> {
             "screen" => p::request_screen_recording(),
             _ => return Err(format!("unknown permission {name}")),
         }
+        Ok(())
     }
     #[cfg(not(target_os = "macos"))]
-    let _ = name;
-    Ok(())
+    Err(format!("unknown permission {name}"))
 }
 
 /// «Hide window» on «Done»: from now on rc4 lives in the menu bar and starts with the Mac.

@@ -2,6 +2,7 @@
 name = "rc4-crypto"
 description = "rc4 Noise handshakes, transport encryption, key fingerprints and pairing codes"
 version.workspace = true
+publish.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true

@@ -2,6 +2,7 @@
 name = "rc4-core"
 description = "rc4 agent core: pairing, known devices, sessions and command dispatch, free of OS and transport code"
 version.workspace = true
+publish.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true

@@ -148,12 +148,6 @@ pub struct Pointer {
 }
 
 impl Pointer {
-    pub fn move_by(&self, dx: f64, dy: f64) -> Result<(), PlatformError> {
-        ensure_input_allowed()?;
-        let at = cursor();
-        send(&[absolute_move(f64::from(at.x) + dx, f64::from(at.y) + dy)])
-    }
-
     #[allow(clippy::cast_possible_truncation, reason = "wheel steps are small")]
     pub fn scroll(&self, dx: f64, dy: f64) -> Result<(), PlatformError> {
         ensure_input_allowed()?;
@@ -177,23 +171,29 @@ impl Pointer {
             send(&inputs)
         }
     }
+}
 
-    pub fn click(&self, button: Button, count: u8) -> Result<(), PlatformError> {
-        ensure_input_allowed()?;
-        let (down, up) = button_flags(button);
-        let inputs: Vec<INPUT> = (0..count)
-            .flat_map(|_| [mouse(down, 0, 0, 0), mouse(up, 0, 0, 0)])
-            .collect();
-        send(&inputs)
-    }
+pub fn move_by(dx: f64, dy: f64) -> Result<(), PlatformError> {
+    ensure_input_allowed()?;
+    let at = cursor();
+    send(&[absolute_move(f64::from(at.x) + dx, f64::from(at.y) + dy)])
+}
 
-    pub fn down(&self, button: Button) -> Result<(), PlatformError> {
-        ensure_input_allowed()?;
-        send(&[mouse(button_flags(button).0, 0, 0, 0)])
-    }
+pub fn click(button: Button, count: u8) -> Result<(), PlatformError> {
+    ensure_input_allowed()?;
+    let (down, up) = button_flags(button);
+    let inputs: Vec<INPUT> = (0..count)
+        .flat_map(|_| [mouse(down, 0, 0, 0), mouse(up, 0, 0, 0)])
+        .collect();
+    send(&inputs)
+}
 
-    pub fn up(&self, button: Button) -> Result<(), PlatformError> {
-        ensure_input_allowed()?;
-        send(&[mouse(button_flags(button).1, 0, 0, 0)])
-    }
+pub fn down(button: Button) -> Result<(), PlatformError> {
+    ensure_input_allowed()?;
+    send(&[mouse(button_flags(button).0, 0, 0, 0)])
+}
+
+pub fn up(button: Button) -> Result<(), PlatformError> {
+    ensure_input_allowed()?;
+    send(&[mouse(button_flags(button).1, 0, 0, 0)])
 }

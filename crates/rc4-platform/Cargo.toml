@@ -2,6 +2,7 @@
 name = "rc4-platform"
 description = "rc4 platform abstraction: the trait every OS backend implements, plus a fake for tests"
 version.workspace = true
+publish.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true

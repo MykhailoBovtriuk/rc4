@@ -56,6 +56,8 @@ fn main() {
             has_visible_windows: false,
             ..
         } => app::show_something(app),
-        _ => {}
+        _ => {
+            let _ = app;
+        }
     });
 }
