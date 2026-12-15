@@ -23,7 +23,7 @@ tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
 axum = "0.8.9"
-chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+jiff = "1"
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 rc4-agent = { path = "../../../crates/rc4-agent" }
 rc4-core = { path = "../../../crates/rc4-core" }

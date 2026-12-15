@@ -1,4 +1,4 @@
-use chrono::Local;
+use jiff::ZonedDateTime;
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{TrayIcon, TrayIconBuilder};
@@ -15,7 +15,7 @@ const TRAY_PAUSED: &[u8] = include_bytes!("../icons/tray-paused.png");
 
 fn tray_view(shared: &Shared) -> TrayView {
     let connected = get(&shared.connected);
-    let now = Local::now();
+    let now = ZonedDateTime::now();
     match shared.agent() {
         Ok(agent) => TrayView {
             paused: agent.paused(),
@@ -24,7 +24,7 @@ fn tray_view(shared: &Shared) -> TrayView {
                 .into_iter()
                 .map(|d| PhoneView {
                     connected: connected.contains_key(&d.public_key),
-                    last_seen: when::last_seen(d.last_seen, now, shared.locale),
+                    last_seen: when::last_seen(d.last_seen, &now, shared.locale),
                     name: d.name,
                 })
                 .collect(),
