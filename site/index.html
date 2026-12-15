@@ -3,348 +3,211 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>rc4 — control your computer from your phone</title>
+    <title>rc4: control your computer from your phone</title>
     <meta
       name="description"
-      content="rc4 turns your phone into a remote for your Mac or Windows PC: volume, media, apps, trackpad, desktops and power, over your home Wi-Fi. Free and open source."
+      content="rc4 turns your phone into a remote for your Mac or Windows PC: volume, music, apps, trackpad, desktops and power, over your home Wi-Fi. Free and open source."
     />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0d0e11" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0e11'/%3E%3Crect x='20' y='10' width='24' height='44' rx='6' fill='none' stroke='%23ffb547' stroke-width='4'/%3E%3Ccircle cx='32' cy='44' r='3' fill='%23ffb547'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%23ffb547'/%3E%3Cpath d='m11 11 15 6-6.5 2.500L17 26z' fill='none' stroke='%231a1206' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"
     />
-    <style>
-      /* The desktop app's own tokens (apps/desktop/src/styles.css). */
-      :root {
-        --bg: #0d0e11;
-        --surface: #17191e;
-        --raised: #20232a;
-        --line: #2a2e36;
-        --text: #f2f3f5;
-        --body: #c9cdd4;
-        --muted: #9ba1ac;
-        --accent: #ffb547;
-        --on-accent: #1a1206;
-        --tint: #2a2418;
-        --online: #5bd08a;
-        --sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-        --gutter: clamp(1.25rem, 5vw, 3rem);
-      }
-      *, *::before, *::after { box-sizing: border-box; }
-      body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.55; -webkit-font-smoothing: antialiased; }
-      a { color: var(--accent); }
-      a:hover { color: #ffd08a; }
-      .wrap { max-width: 1080px; margin: 0 auto; padding: 0 var(--gutter); }
-      header.top { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
-      .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; }
-      .beta { font-size: 11px; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 0 6px; line-height: 18px; }
-      .nav { display: flex; gap: 22px; font-size: 14px; }
-      .nav a { color: var(--muted); text-decoration: none; }
-      .nav a:hover { color: var(--text); }
-
-      .hero { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 56px; align-items: center; padding: 56px 0 72px; }
-      h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 18px; }
-      h1 em { font-style: normal; color: var(--accent); }
-      .lead { font-size: 1.15rem; color: var(--body); margin: 0 0 30px; max-width: 34em; }
-      .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-      .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 12px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid var(--line); color: var(--text); background: var(--raised); }
-      .btn:hover { color: var(--text); border-color: #3a3f49; }
-      .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-      .btn.primary:hover { background: #ffc469; color: var(--on-accent); }
-      .btn svg { width: 18px; height: 18px; }
-      .meta { margin-top: 14px; font-size: 13px; color: var(--muted); }
-
-      .phone { justify-self: center; width: 260px; aspect-ratio: 9 / 18.5; border-radius: 38px; background: var(--surface); border: 1px solid var(--line); padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 30px 80px -30px rgba(255, 181, 71, 0.25); }
-      .phone .bar { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-      .phone .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--online); margin-right: 6px; }
-      .pad { flex: 1; border-radius: 18px; background: var(--raised); border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); font-size: 12px; }
-      .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-      .key { height: 44px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); display: grid; place-items: center; color: var(--body); }
-      .key.on { background: var(--tint); border-color: var(--accent); color: var(--accent); }
-      .key svg { width: 18px; height: 18px; }
-      .vol { height: 8px; border-radius: 4px; background: var(--line); position: relative; }
-      .vol::after { content: ''; position: absolute; inset: 0 38% 0 0; border-radius: 4px; background: var(--accent); }
-
-      section { padding: 64px 0; border-top: 1px solid var(--line); }
-      h2 { font-size: 1.8rem; letter-spacing: -0.01em; margin: 0 0 10px; }
-      .sub { color: var(--muted); margin: 0 0 34px; max-width: 40em; }
-      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-      .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
-      .card h3 { margin: 0 0 6px; font-size: 1.02rem; }
-      .card p { margin: 0; color: var(--body); font-size: 0.95rem; }
-      .card .ico { width: 36px; height: 36px; border-radius: 10px; background: var(--tint); color: var(--accent); display: grid; place-items: center; margin-bottom: 14px; }
-      .card .ico svg { width: 20px; height: 20px; }
-      .steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-      .steps .card::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 14px; margin-bottom: 14px; }
-
-      .downloads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-      .dl h3 { display: flex; align-items: center; gap: 10px; }
-      .dl ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
-      .dl li a { display: flex; justify-content: space-between; gap: 10px; padding: 11px 14px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 14px; }
-      .dl li a:hover { border-color: var(--accent); }
-      .dl li a span { color: var(--muted); font-family: var(--mono); font-size: 12px; }
-      .dl .note { margin-top: 12px; font-size: 13px; color: var(--muted); }
-      .soon { display: inline-block; font-size: 11px; font-weight: 600; color: var(--accent); background: var(--tint); border-radius: 6px; padding: 2px 8px; }
-      .dl.linux p { margin-top: 10px; }
-      details { margin-top: 26px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; }
-      details + details { margin-top: 10px; }
-      summary { cursor: pointer; font-weight: 600; }
-      details p, details ol { color: var(--body); font-size: 0.95rem; margin: 10px 0 0; }
-      code { font-family: var(--mono); font-size: 0.9em; background: var(--raised); padding: 1px 6px; border-radius: 6px; }
-
-      footer { border-top: 1px solid var(--line); padding: 30px 0 46px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
-      footer a { color: var(--muted); }
-
-      @media (max-width: 860px) {
-        .hero { grid-template-columns: 1fr; padding-top: 28px; }
-        .phone { display: none; }
-        .grid, .steps, .downloads { grid-template-columns: 1fr; }
-        .nav a:not(.gh) { display: none; }
-      }
-    </style>
+    <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script src="main.js" defer></script>
   </head>
   <body>
-    <div class="wrap">
-      <header class="top">
-        <a class="brand" href="#">rc4 <span class="beta">beta</span></a>
-        <nav class="nav" aria-label="Sections">
-          <a href="#features">Features</a>
-          <a href="#how">How it works</a>
-          <a href="#download">Download</a>
-          <a class="gh" href="https://github.com/MykhailoBovtriuk/rc4">GitHub</a>
-        </nav>
-      </header>
+    <header class="top wrap">
+      <a class="brand" href="#top" aria-label="rc4, to the top">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" /><path d="m11 11 15 6-6.5 2.500L17 26z" /></svg>
+        rc4
+        <span class="beta">Beta</span>
+      </a>
+      <nav aria-label="Page">
+        <a class="wide" href="#connect">Connect</a>
+        <a class="wide" href="#remote">The remote</a>
+        <a href="#download">Download</a>
+        <a href="https://github.com/MykhailoBovtriuk/rc4">GitHub</a>
+      </nav>
+    </header>
 
-      <main>
-        <div class="hero">
-          <div>
-            <h1>Your phone is the <em>remote</em> for your computer.</h1>
-            <p class="lead">
-              Volume, music, apps, a trackpad, desktops and power, from the sofa. rc4 runs on your Mac or Windows PC; the
-              remote opens in the phone's browser, with nothing to install and no cloud in between.
-            </p>
-            <div class="cta">
-              <a id="primary" class="btn primary" href="#download">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
-                <span id="primary-label">Download rc4</span>
-              </a>
-              <a class="btn" href="https://github.com/MykhailoBovtriuk/rc4">View on GitHub</a>
-            </div>
-            <p class="meta" id="meta">Free and open source · macOS 13+ · Windows 10 and 11</p>
+    <main id="top">
+      <section class="hero wrap">
+        <div class="pitch">
+          <h1>Control your computer from your phone</h1>
+          <p class="lead">
+            Volume, music, apps, the pointer, desktops and the screen. The remote opens in your phone's browser, so there
+            is nothing to install on the phone.
+          </p>
+          <div class="get">
+            <a id="primary" class="btn" href="#download">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>
+              <span id="primary-label">Download rc4</span>
+            </a>
+            <details id="picker" class="picker">
+              <summary aria-label="Choose another version">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </summary>
+              <ul>
+                <li><a data-build="mac" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-macos.dmg">macOS <span>Apple Silicon and Intel</span></a></li>
+                <li><a data-build="x64" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-windows-x64-setup.exe">Windows <span>64-bit</span></a></li>
+                <li><a data-build="arm64" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-windows-arm64-setup.exe">Windows <span>ARM</span></a></li>
+                <li><a data-build="x86" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-windows-x86-setup.exe">Windows <span>32-bit</span></a></li>
+              </ul>
+            </details>
           </div>
-          <div class="phone" aria-hidden="true">
-            <div class="bar"><span><span class="dot"></span>Living room PC</span><span>rc4</span></div>
-            <div class="pad">trackpad</div>
-            <div class="vol"></div>
-            <div class="row3">
-              <div class="key"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" /></svg></div>
-              <div class="key on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5h3v14H8zm5 0h3v14h-3z" /></svg></div>
-              <div class="key"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" /></svg></div>
-            </div>
-            <div class="row3">
-              <div class="key">Apps</div>
-              <div class="key">Desk</div>
-              <div class="key">Power</div>
-            </div>
+          <p id="primary-note" class="note">For macOS 13 or later, Windows 10 and 11. Free and open source.</p>
+        </div>
+        <div class="stage">
+          <div class="window">
+            <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+            <img src="assets/desktop-qr.webp" width="1560" height="940" alt="The rc4 window on the computer: a QR code to scan with the phone camera" />
+          </div>
+          <div class="phone">
+            <img src="assets/phone-app.webp" width="780" height="1600" alt="The remote on the phone: volume, the track that is playing and playback buttons" />
+          </div>
+        </div>
+      </section>
+
+      <section id="connect" class="band">
+        <div class="wrap">
+          <h2>Connect once, in about a minute</h2>
+          <ol class="steps">
+            <li>
+              <div class="shot crop-qr"><img src="assets/desktop-qr.webp" width="1560" height="940" loading="lazy" alt="QR code in the rc4 window" /></div>
+              <h3>Scan the QR code</h3>
+              <p>Open rc4 on the computer and point the phone's camera at the code. Both must be on the same Wi-Fi.</p>
+            </li>
+            <li>
+              <div class="shot crop-code"><img src="assets/desktop-code.webp" width="1560" height="940" loading="lazy" alt="The computer shows the code 5585" /></div>
+              <h3>Look at the computer</h3>
+              <p>It shows four digits and the name of the phone that wants to connect.</p>
+            </li>
+            <li>
+              <div class="shot crop-type"><img src="assets/phone-code.webp" width="780" height="1600" loading="lazy" alt="Typing the four digits on the phone" /></div>
+              <h3>Type them on the phone</h3>
+              <p>The remote opens. Next time the phone connects by itself.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="remote" class="wrap remote">
+        <div>
+          <h2>Five tabs, one thumb</h2>
+          <div class="tabs" role="tablist" aria-label="Tabs of the remote" aria-orientation="vertical">
+            <button role="tab" id="tab-app" aria-selected="true" aria-controls="screen" data-shot="phone-app" data-alt="Volume, the track that is playing and playback buttons">
+              <b>The open app</b>
+              <span>Volume first, then buttons that fit the app: playback for a player, tabs for a browser, undo and save for an editor.</span>
+            </button>
+            <button role="tab" id="tab-apps" aria-selected="false" aria-controls="screen" tabindex="-1" data-shot="phone-apps" data-alt="A grid of the apps running on the computer">
+              <b>Apps</b>
+              <span>Everything that is running. Tap to switch to an app, hold to quit it.</span>
+            </button>
+            <button role="tab" id="tab-trackpad" aria-selected="false" aria-controls="screen" tabindex="-1" data-shot="phone-trackpad" data-alt="A trackpad with left, double and right click buttons">
+              <b>Trackpad</b>
+              <span>Slide a finger to move the pointer, two fingers to scroll, tap to click.</span>
+            </button>
+            <button role="tab" id="tab-desktops" aria-selected="false" aria-controls="screen" tabindex="-1" data-shot="phone-desktops" data-alt="Buttons to switch between three desktops">
+              <b>Desktops</b>
+              <span>Swipe between desktops, see all windows or clear them away.</span>
+            </button>
+            <button role="tab" id="tab-control" aria-selected="false" aria-controls="screen" tabindex="-1" data-shot="phone-control" data-alt="Wake screen, screen off, lock and sleep">
+              <b>Control</b>
+              <span>Wake the screen or turn it off, lock the computer, put it to sleep.</span>
+            </button>
+          </div>
+        </div>
+        <div id="screen" class="phone" role="tabpanel" aria-labelledby="tab-app">
+          <img id="screen-img" src="assets/phone-app.webp" width="780" height="1600" alt="Volume, the track that is playing and playback buttons" />
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="wrap private">
+          <div>
+            <h2>It never leaves your Wi-Fi</h2>
+            <p>
+              The phone talks straight to the computer, and everything between them is encrypted. There is no account and no
+              server of ours in the middle. You can disconnect a phone in the settings at any time.
+            </p>
+          </div>
+          <svg class="link" viewBox="0 0 440 150" role="img" aria-label="The phone and the computer are connected directly">
+            <rect x="12" y="22" width="60" height="106" rx="12" />
+            <path d="M34 114h16" />
+            <rect x="262" y="22" width="166" height="92" rx="10" />
+            <path d="M318 130h54M345 114v16" />
+            <path class="wire" d="M84 75h166" />
+            <rect class="lock" x="151" y="66" width="32" height="26" rx="6" />
+            <path class="lock" d="M158 66v-7a9 9 0 0 1 18 0v7" />
+          </svg>
+        </div>
+      </section>
+
+      <section id="download" class="wrap">
+        <h2>Download</h2>
+        <p id="release" class="lead">The newest version, straight from GitHub.</p>
+        <div class="systems">
+          <div data-os="mac">
+            <h3>macOS</h3>
+            <p>macOS 13 or later</p>
+            <a class="file" data-build="mac" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-macos.dmg">Apple Silicon and Intel <span>.dmg</span></a>
+          </div>
+          <div data-os="win">
+            <h3>Windows</h3>
+            <p>Windows 10 and 11</p>
+            <a class="file" data-build="x64" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-windows-x64-setup.exe">64-bit, most PCs <span>.exe</span></a>
+            <a class="file" data-build="arm64" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-windows-arm64-setup.exe">ARM, Snapdragon <span>.exe</span></a>
+            <a class="file" data-build="x86" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-windows-x86-setup.exe">32-bit <span>.exe</span></a>
+          </div>
+          <div data-os="linux">
+            <h3>Linux</h3>
+            <p>In progress</p>
+            <p class="plain">
+              There is no Linux version yet. If you want one,
+              <a href="https://github.com/MykhailoBovtriuk/rc4/issues/new?title=Linux%20support">open an issue</a> and say which
+              desktop you use.
+            </p>
           </div>
         </div>
 
-        <section id="features">
-          <h2>What it does</h2>
-          <p class="sub">Everything you reach for when the computer is across the room.</p>
-          <div class="grid">
-            <div class="card">
-              <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7" /></svg></div>
-              <h3>Volume and media</h3>
-              <p>System volume and mute, play and pause, next and previous, and what is playing now.</p>
-            </div>
-            <div class="card">
-              <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4" /><path d="M12 3v7" /></svg></div>
-              <h3>Trackpad and keys</h3>
-              <p>Move the pointer, click, scroll and type. Shortcuts for full screen, tabs, undo and more.</p>
-            </div>
-            <div class="card">
-              <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></svg></div>
-              <h3>Apps</h3>
-              <p>See open apps with their icons, switch to one, minimize or close it.</p>
-            </div>
-            <div class="card">
-              <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="9" height="12" rx="2" /><rect x="13" y="5" width="9" height="12" rx="2" /></svg></div>
-              <h3>Desktops</h3>
-              <p>Jump between macOS Spaces or Windows virtual desktops, open Mission Control or Task View.</p>
-            </div>
-            <div class="card">
-              <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0" /></svg></div>
-              <h3>Power</h3>
-              <p>Wake the screen, turn it off, lock the computer or put it to sleep.</p>
-            </div>
-            <div class="card">
-              <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></div>
-              <h3>Private by design</h3>
-              <p>Phone and computer talk directly on your Wi-Fi, end-to-end encrypted. No account, no cloud.</p>
-            </div>
-          </div>
-        </section>
-
-        <section id="how">
-          <h2>How it works</h2>
-          <p class="sub">Set up once, in about a minute.</p>
-          <div class="steps">
-            <div class="card">
-              <h3>Install rc4</h3>
-              <p>Download it below and open it. It lives in the menu bar on a Mac and in the tray on Windows.</p>
-            </div>
-            <div class="card">
-              <h3>Scan the QR code</h3>
-              <p>Point the phone's camera at the code rc4 shows. The remote opens in Safari or Chrome.</p>
-            </div>
-            <div class="card">
-              <h3>Confirm the code</h3>
-              <p>Type the four digits from the phone on the computer. From then on the phone just connects.</p>
-            </div>
-          </div>
-        </section>
-
-        <section id="download">
-          <h2>Download</h2>
-          <p class="sub" id="dl-sub">The latest release, straight from GitHub.</p>
-          <div class="downloads">
-            <div class="card dl">
-              <h3>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z" /></svg>
-                macOS
-              </h3>
-              <ul>
-                <li><a href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-macos.dmg" data-file="rc4-macos.dmg">Apple Silicon and Intel <span>.dmg</span></a></li>
-              </ul>
-              <p class="note">macOS 13 Ventura or later.</p>
-            </div>
-            <div class="card dl">
-              <h3>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z" /></svg>
-                Windows
-              </h3>
-              <ul>
-                <li><a href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-windows-x64-setup.exe" data-file="rc4-windows-x64-setup.exe">64-bit (most PCs) <span>x64</span></a></li>
-                <li><a href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-windows-arm64-setup.exe" data-file="rc4-windows-arm64-setup.exe">ARM (Snapdragon) <span>arm64</span></a></li>
-                <li><a href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-windows-x86-setup.exe" data-file="rc4-windows-x86-setup.exe">32-bit <span>x86</span></a></li>
-              </ul>
-              <p class="note">Windows 10 and 11.</p>
-            </div>
-            <div class="card dl linux">
-              <h3>
-                Linux <span class="soon">in progress</span>
-              </h3>
-              <p class="note">
-                Linux support is planned but not ready yet. If you would like it, or want to help test on your distro,
-                <a href="https://github.com/MykhailoBovtriuk/rc4/issues/new?title=Linux%20support&amp;labels=linux">open an issue on GitHub</a>
-                and say which desktop you use.
-              </p>
-            </div>
-          </div>
-
+        <div class="help">
+          <h2>If something gets in the way</h2>
           <details>
-            <summary>macOS says the app "cannot be opened"</summary>
+            <summary>macOS won't open rc4</summary>
             <p>
-              rc4 is not notarized by Apple yet. Open it once with a right-click on rc4 in Applications → Open → Open.
-              rc4 then asks for Accessibility access, which it needs to move the pointer and press keys.
+              Apple hasn't notarized rc4 yet. Try to open it once, then go to System Settings, Privacy &amp; Security, and
+              choose Open Anyway. After that rc4 asks for Accessibility access, which it needs to move the pointer and press
+              keys.
             </p>
           </details>
           <details>
-            <summary>Windows shows "Windows protected your PC"</summary>
+            <summary>Windows says it protected your PC</summary>
             <p>
-              The installer is not code-signed yet, so SmartScreen warns about it. Click More info → Run anyway. When the
-              firewall asks, allow rc4 on private networks so the phone can reach it.
+              The installer isn't signed yet. Choose More info, then Run anyway. When the firewall asks, allow private
+              networks so the phone can reach the computer.
             </p>
           </details>
           <details>
-            <summary>The phone cannot connect</summary>
+            <summary>The phone can't connect</summary>
             <p>
-              The phone and the computer must be on the same Wi-Fi network. Guest networks and some office networks block
-              devices from seeing each other.
+              Put the phone and the computer on the same Wi-Fi. Guest and office networks often stop devices from seeing each
+              other.
             </p>
           </details>
-        </section>
-      </main>
+        </div>
+      </section>
+    </main>
 
-      <footer>
-        <span>rc4 · MIT or Apache-2.0</span>
-        <span>
-          <a href="https://github.com/MykhailoBovtriuk/rc4">Source</a> ·
-          <a href="https://github.com/MykhailoBovtriuk/rc4/releases">All releases</a> ·
-          <a href="https://github.com/MykhailoBovtriuk/rc4/issues">Report a problem</a>
-        </span>
-      </footer>
-    </div>
-
-    <script>
-      const REPO = 'MykhailoBovtriuk/rc4';
-      const LATEST = `https://github.com/${REPO}/releases/latest/download/`;
-      const FILES = {
-        mac: ['rc4-macos.dmg', 'Download for macOS'],
-        x64: ['rc4-windows-x64-setup.exe', 'Download for Windows'],
-        arm64: ['rc4-windows-arm64-setup.exe', 'Download for Windows ARM'],
-        x86: ['rc4-windows-x86-setup.exe', 'Download for Windows 32-bit'],
-      };
-
-      async function detect() {
-        const uad = navigator.userAgentData;
-        const platform = (uad?.platform || navigator.platform || '').toLowerCase();
-        const ua = navigator.userAgent;
-        if (platform.includes('mac') || /Macintosh/.test(ua)) return /iPhone|iPad/.test(ua) ? null : 'mac';
-        if (!platform.includes('win') && !/Windows/.test(ua)) return null;
-        if (uad?.getHighEntropyValues) {
-          try {
-            const { architecture, bitness } = await uad.getHighEntropyValues(['architecture', 'bitness']);
-            if (architecture === 'arm') return 'arm64';
-            if (bitness === '32') return 'x86';
-            return 'x64';
-          } catch {}
-        }
-        if (/ARM64/i.test(ua)) return 'arm64';
-        if (/WOW64|Win64|x64/i.test(ua)) return 'x64';
-        return 'x64';
-      }
-
-      async function latest() {
-        try {
-          const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);
-          if (res.status === 404) return 'none';
-          return res.ok ? await res.json() : null;
-        } catch {
-          return null;
-        }
-      }
-
-      (async () => {
-        const [os, release] = await Promise.all([detect(), latest()]);
-        const primary = document.getElementById('primary');
-        if (release === 'none') {
-          document.getElementById('dl-sub').textContent =
-            'The first release is on its way. Watch the GitHub repository to hear when it lands.';
-          for (const a of document.querySelectorAll('[data-file]')) a.href = `https://github.com/${REPO}/releases`;
-          return;
-        }
-        // GitHub allows 60 anonymous API calls an hour per IP; without an answer the static links still work.
-        if (!release) {
-          if (os) {
-            primary.href = LATEST + FILES[os][0];
-            document.getElementById('primary-label').textContent = FILES[os][1];
-          }
-          return;
-        }
-        const names = new Set((release.assets || []).map((a) => a.name));
-        for (const a of document.querySelectorAll('[data-file]')) {
-          if (!names.has(a.dataset.file)) a.href = release.html_url;
-        }
-        document.getElementById('dl-sub').textContent = `Version ${release.tag_name.replace(/^v/, '')}, straight from GitHub.`;
-        if (os && names.has(FILES[os][0])) {
-          primary.href = LATEST + FILES[os][0];
-          document.getElementById('primary-label').textContent = FILES[os][1];
-          document.getElementById('meta').textContent = `Version ${release.tag_name.replace(/^v/, '')} · free and open source · other systems below`;
-        }
-      })();
-    </script>
+    <footer class="wrap">
+      <span>rc4 is free under MIT or Apache 2.0</span>
+      <nav aria-label="Project">
+        <a href="https://github.com/MykhailoBovtriuk/rc4">Source code</a>
+        <a href="https://github.com/MykhailoBovtriuk/rc4/releases">All releases</a>
+        <a href="https://github.com/MykhailoBovtriuk/rc4/issues">Report a problem</a>
+      </nav>
+    </footer>
   </body>
 </html>
