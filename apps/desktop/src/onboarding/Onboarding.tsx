@@ -2,30 +2,29 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Api, Status } from '../api.ts';
 import { format, tableFor, type Table } from '../i18n.ts';
 import { PhoneIcon, WifiIcon } from '../icons.tsx';
-import { initialStep, nextStep, type Step } from '../logic.ts';
+import { initialStep, nextStep, stepsFor, type Step } from '../logic.ts';
 import { useStatus } from '../useStatus.ts';
-
-const STEPS: Step[] = ['access', 'phone', 'done'];
 
 export function Onboarding({ api }: { api: Api }) {
   const [step, setStep] = useState<Step | null>(null);
   const [s, refresh] = useStatus(api, step !== 'done');
   useEffect(() => {
     if (!s) return;
-    setStep((cur) => (cur ? nextStep(cur, s) : initialStep(location.hash)));
+    setStep((cur) => (cur ? nextStep(cur, s) : initialStep(location.hash, s.os)));
   }, [s]);
   if (!s || !step) return null;
-  const t = tableFor(s.lang);
+  const t = tableFor(s.lang, s.os);
+  const steps = stepsFor(s.os);
   document.documentElement.lang = s.lang;
   const labels: Record<Step, string> = { access: t.stepAccess, phone: t.stepPhone, done: t.stepDone };
-  const at = STEPS.indexOf(step);
+  const at = steps.indexOf(step);
   return (
     <div class="window">
       <nav class="side steps" aria-label={t.stepPhone}>
         <div class="brand">
           rc4 <span class="beta">{t.beta}</span>
         </div>
-        {STEPS.map((id, i) => (
+        {steps.map((id, i) => (
           <div key={id} class={`step${i === at ? ' current' : ''}${i <= at ? ' reached' : ''}`} aria-current={i === at ? 'step' : undefined}>
             <span class="no">{i < at ? '✓' : i + 1}</span>
             <span>{labels[id]}</span>

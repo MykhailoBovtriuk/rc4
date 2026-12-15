@@ -29,7 +29,15 @@ const ALLOWED_INTERNAL = {
     'rc4-proto',
     'rc4-server',
   ],
-  'rc4-desktop': ['rc4-agent', 'rc4-core', 'rc4-platform', 'rc4-platform-macos', 'rc4-proto', 'rc4-server'],
+  'rc4-desktop': [
+    'rc4-agent',
+    'rc4-core',
+    'rc4-platform',
+    'rc4-platform-macos',
+    'rc4-platform-windows',
+    'rc4-proto',
+    'rc4-server',
+  ],
 };
 
 // The core and the OS adapters stay free of network and UI code.

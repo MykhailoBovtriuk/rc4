@@ -1,0 +1,5 @@
+{
+  "autostart": "Start with Windows",
+  "doneBody": "{name} is connected. The window hides now. Look for the rc4 icon in the system tray at the bottom right, next to the clock (it may sit under the ^ arrow): status, new phones and settings live there.",
+  "permNetworkWhy": "Windows Firewall asks the first time; allow private networks"
+}

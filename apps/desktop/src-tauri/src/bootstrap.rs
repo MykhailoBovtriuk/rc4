@@ -55,7 +55,7 @@ fn debug_routes(_: &AppHandle) -> Option<axum::Router> {
 
 #[allow(
     clippy::unnecessary_wraps,
-    reason = "only macOS has an adapter; other OSes return an error"
+    reason = "macOS and Windows have adapters; other OSes return an error"
 )]
 fn platform() -> Result<Arc<dyn Platform>, &'static str> {
     if let Some(p) = fake_platform() {
@@ -65,7 +65,11 @@ fn platform() -> Result<Arc<dyn Platform>, &'static str> {
     {
         Ok(Arc::new(rc4_platform_macos::MacPlatform::new()))
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    {
+        Ok(Arc::new(rc4_platform_windows::WindowsPlatform::new()))
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         Err("there is no adapter for this system yet")
     }

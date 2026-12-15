@@ -12,11 +12,15 @@ const SECTIONS: [Section, Key][] = [
   ['unlock', 'secUnlock'],
 ];
 
+/** Windows grants input without asking, and unlock is a macOS-only plan. */
+const MAC_ONLY: Section[] = ['perms', 'unlock'];
+
 export function Settings({ api }: { api: Api }) {
   const [sec, setSec] = useState<Section>('devices');
   const [s, refresh] = useStatus(api, false);
   if (!s) return null;
-  const t = tableFor(s.lang);
+  const t = tableFor(s.lang, s.os);
+  const sections = SECTIONS.filter(([id]) => s.os === 'macos' || !MAC_ONLY.includes(id));
   document.documentElement.lang = s.lang;
   return (
     <div class="window">
@@ -24,7 +28,7 @@ export function Settings({ api }: { api: Api }) {
         <div class="brand">
           rc4 <span class="beta">{t.beta}</span>
         </div>
-        {SECTIONS.map(([id, key]) => (
+        {sections.map(([id, key]) => (
           <button key={id} class={`sec${id === sec ? ' current' : ''}`} aria-current={id === sec ? 'page' : undefined} onClick={() => setSec(id)}>
             {t[key]}
           </button>
@@ -74,7 +78,7 @@ function General({ s, t, api, refresh }: Props) {
     ['showInDock', 'showInDock', 'showInDockHint'],
     ['notifyOnConnect', 'notify', 'notifyHint'],
     ['naturalScroll', 'naturalScroll', 'naturalScrollHint'],
-  ];
+  ].filter(([k]) => s.os === 'macos' || k !== 'showInDock') as [keyof Prefs, Key, Key][];
   const flip = (k: keyof Prefs) => void api.setSettings({ ...s.settings, [k]: !s.settings[k] }).then(refresh);
   return (
     <div class="gap6">

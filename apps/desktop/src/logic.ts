@@ -1,11 +1,16 @@
 import type { Device, Status } from './api.ts';
-import { format, type Table } from './i18n.ts';
+import { format, type Os, type Table } from './i18n.ts';
 
 export type Step = 'access' | 'phone' | 'done';
 
+/** Windows needs no permission for input, so it has no access step. */
+export function stepsFor(os: Os): Step[] {
+  return os === 'windows' ? ['phone', 'done'] : ['access', 'phone', 'done'];
+}
+
 /** Opens on permissions every time, so the person sees what is granted before the QR. */
-export function initialStep(hash: string): Step {
-  return hash === '#pair' ? 'phone' : 'access';
+export function initialStep(hash: string, os: Os = 'macos'): Step {
+  return hash === '#pair' ? 'phone' : stepsFor(os)[0]!;
 }
 
 export function nextStep(step: Step, s: Status): Step {

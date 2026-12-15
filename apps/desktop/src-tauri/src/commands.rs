@@ -40,6 +40,7 @@ pub struct Perms {
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     lang: &'static str,
+    os: &'static str,
     address: String,
     pair: Option<Pair>,
     devices: Vec<Device>,
@@ -99,6 +100,7 @@ pub fn status(with_pair: bool, shared: State<'_, Shared>) -> Result<Status, Stri
     });
     Ok(Status {
         lang: shared.locale.lang,
+        os: if cfg!(windows) { "windows" } else { "macos" },
         address: bootstrap::address(&shared, agent),
         pair,
         devices: agent

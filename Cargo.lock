@@ -3562,6 +3562,7 @@ dependencies = [
  "rc4-core",
  "rc4-platform",
  "rc4-platform-macos",
+ "rc4-platform-windows",
  "rc4-proto",
  "rc4-server",
  "serde",

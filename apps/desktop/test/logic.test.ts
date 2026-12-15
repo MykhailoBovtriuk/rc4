@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { deviceMeta, initialStep, lastSeen, nextStep, osGuess } from '../src/logic.ts';
+import { deviceMeta, initialStep, lastSeen, nextStep, osGuess, stepsFor } from '../src/logic.ts';
 import type { Status } from '../src/api.ts';
 import { tableFor } from '../src/i18n.ts';
 
 const base: Status = {
   lang: 'en',
+  os: 'macos',
   address: 'rc4-desk.local:47800',
   pair: null,
   devices: [],
@@ -18,12 +19,25 @@ const en = tableFor('en');
 const uk = tableFor('uk');
 const at = (y: number, m: number, d: number, h: number, min: number) => new Date(y, m, d, h, min).getTime();
 
+describe('windows texts', () => {
+  it('replace the Mac words', () => {
+    expect(tableFor('en', 'windows').autostart).toBe('Start with Windows');
+    expect(tableFor('uk', 'windows').autostart).toBe('Запускати разом із Windows');
+    expect(tableFor('en', 'macos').autostart).toBe('Start with the Mac');
+  });
+});
+
 describe('steps', () => {
   it('starts on permissions, granted or not', () => {
     expect(initialStep('')).toBe('access');
   });
   it('opens on the QR when the menu asked to connect a phone', () => {
     expect(initialStep('#pair')).toBe('phone');
+  });
+  it('skips permissions on Windows, which asks for none', () => {
+    expect(initialStep('', 'windows')).toBe('phone');
+    expect(stepsFor('windows')).toEqual(['phone', 'done']);
+    expect(stepsFor('macos')).toEqual(['access', 'phone', 'done']);
   });
   it('moves to done when a phone connected during this run', () => {
     expect(nextStep('phone', { ...base, pairedName: 'iPhone' })).toBe('done');

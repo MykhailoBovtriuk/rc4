@@ -1,6 +1,6 @@
 # rc4
 
-Control your computer from your phone on your home network: volume, media, apps, trackpad, desktops, power. The agent is written in Rust (Tauri 2) for macOS, Windows and Linux; the remote opens in the iPhone or Android browser with nothing to install.
+Control your computer from your phone on your home network: volume, media, apps, trackpad, desktops, power. The agent is written in Rust (Tauri 2) for macOS and Windows (Linux is planned); the remote opens in the iPhone or Android browser with nothing to install.
 
 > **Beta.** rc4 is currently a beta app. Versions are `0.x.y`, starting with `0.0.1`.
 
@@ -13,7 +13,7 @@ Control your computer from your phone on your home network: volume, media, apps,
 
 ## Install
 
-There is nothing to install yet. The first release (`0.0.1`) will ship as `rc4-macos`, `rc4-windows` and `rc4-linux` on the [Releases](https://github.com/MykhailoBovtriuk/rc4/releases) page, with step-by-step instructions here.
+Download from the [site](https://mykhailobovtriuk.github.io/rc4/) or the [Releases](https://github.com/MykhailoBovtriuk/rc4/releases) page: `rc4-macos.dmg` for macOS 13+, and `rc4-windows-<x64|arm64|x86>-setup.exe` for Windows 10 and 11. Linux is in progress; open an issue if you want it.
 
 ## Development
 

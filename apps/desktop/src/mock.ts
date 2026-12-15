@@ -19,6 +19,7 @@ export function mockApi(): Api {
       const age = Date.now() - started;
       return {
         lang,
+        os: new URLSearchParams(location.search).get('os') === 'windows' ? 'windows' : 'macos',
         address: 'rc4-macbook.local:47800',
         pair: withPair ? { url: 'http://192.168.1.10:47800/#pair=demo', qrSvg, expiresAtMs: started + 120_000 } : null,
         devices,
