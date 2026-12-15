@@ -13,12 +13,20 @@ env:
 
 jobs:
   macos:
+    name: macos (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - arch: arm64
+            target: aarch64-apple-darwin
+          - arch: x64
+            target: x86_64-apple-darwin
     runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install toolchain from rust-toolchain.toml
         run: rustup toolchain install
-      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: rustup target add ${{ matrix.target }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -28,13 +36,13 @@ jobs:
       - run: pnpm --filter @rc4/remote build
       # Ad-hoc signature: Apple Silicon refuses unsigned code; there is no paid certificate yet.
       - run: >-
-          pnpm --filter @rc4/desktop tauri build --target universal-apple-darwin --bundles dmg
+          pnpm --filter @rc4/desktop tauri build --target ${{ matrix.target }} --bundles dmg
           --config '{"bundle":{"macOS":{"signingIdentity":"-"}}}'
-      - run: cp target/universal-apple-darwin/release/bundle/dmg/*.dmg rc4-macos.dmg
+      - run: cp target/${{ matrix.target }}/release/bundle/dmg/*.dmg rc4-macos-${{ matrix.arch }}.dmg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: macos
-          path: rc4-macos.dmg
+          name: macos-${{ matrix.arch }}
+          path: rc4-macos-${{ matrix.arch }}.dmg
 
   windows:
     name: windows (${{ matrix.arch }})
