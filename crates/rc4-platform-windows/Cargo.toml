@@ -24,7 +24,7 @@ rc4-platform = { path = "../rc4-platform" }
 tokio = { workspace = true, features = ["sync"] }
 
 [target.'cfg(windows)'.dependencies.windows]
-version = "0.62.2"
+version = "0.101.0"
 features = [
   "Foundation",
   "Media_Control",
