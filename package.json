@@ -10,7 +10,10 @@
     "gen": "cargo run -p rc4-proto --bin gen-schema && pnpm --filter @rc4/proto-ts gen",
     "build": "pnpm -r --if-present build",
     "test": "pnpm -r --if-present test",
-    "lint": "pnpm -r --if-present lint",
+    "lint": "oxlint",
     "typecheck": "pnpm -r --if-present typecheck"
+  },
+  "devDependencies": {
+    "oxlint": "^1.97.0"
   }
 }

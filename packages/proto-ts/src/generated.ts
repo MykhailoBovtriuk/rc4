@@ -279,6 +279,11 @@ export interface AppInfo {
   name: string;
 }
 export interface ActiveApp {
+  /**
+   * Edit actions whose shortcut the app's own menu has; absent where the OS
+   * cannot read app menus, and then the remote shows them all.
+   */
+  actions?: string[] | null;
   appId: string;
   kind: AppKind;
   name: string;

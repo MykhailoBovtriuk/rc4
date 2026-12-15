@@ -1,0 +1,90 @@
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_autostart::ManagerExt as _;
+use tauri_plugin_notification::NotificationExt as _;
+
+use crate::state::Shared;
+
+pub const MAIN: &str = "main";
+pub const SETTINGS: &str = "settings";
+
+pub fn set_dock(app: &AppHandle, visible: bool) {
+    #[cfg(target_os = "macos")]
+    {
+        let policy = if visible {
+            tauri::ActivationPolicy::Regular
+        } else {
+            tauri::ActivationPolicy::Accessory
+        };
+        let _ = app.set_activation_policy(policy);
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, visible);
+}
+
+pub fn apply_autostart(app: &AppHandle, on: bool) {
+    // Test runs with their own data folder must not register a login item for a throwaway build.
+    if std::env::var_os("RC4_DATA_DIR").is_some() {
+        return;
+    }
+    let launcher = app.autolaunch();
+    let _ = if on {
+        launcher.enable()
+    } else {
+        launcher.disable()
+    };
+}
+
+pub fn notify(app: &AppHandle, body: &str) {
+    let _ = app.notification().builder().title("rc4").body(body).show();
+}
+
+fn open_window(app: &AppHandle, label: &str, url: &str, title: &str, width: f64) {
+    if let Some(w) = app.get_webview_window(label) {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+        return;
+    }
+    let built = WebviewWindowBuilder::new(app, label, WebviewUrl::App(url.into()))
+        .title(title)
+        .inner_size(width, 520.0)
+        .resizable(false)
+        .maximizable(false)
+        .theme(Some(tauri::Theme::Dark))
+        .background_color(tauri::window::Color(0x17, 0x19, 0x1e, 0xff))
+        .center()
+        .focused(true)
+        .build();
+    if let Ok(w) = built {
+        let _ = w.set_focus();
+    }
+    #[cfg(target_os = "macos")]
+    let _ = app.show();
+}
+
+pub fn show_onboarding(app: &AppHandle, pair: bool) {
+    let url = if pair {
+        "index.html#pair"
+    } else {
+        "index.html"
+    };
+    open_window(app, MAIN, url, "rc4", 720.0);
+}
+
+pub fn show_settings(app: &AppHandle) {
+    let title = app.state::<Shared>().locale.t("settingsTitle");
+    open_window(app, SETTINGS, "index.html#settings", &title, 760.0);
+}
+
+/// The Dock icon (when shown) and a second launch open whatever the person most likely wants.
+pub fn show_something(app: &AppHandle) {
+    let paired = app
+        .state::<Shared>()
+        .agent()
+        .is_ok_and(|a| !a.devices().is_empty());
+    if paired {
+        show_settings(app);
+    } else {
+        show_onboarding(app, false);
+    }
+}

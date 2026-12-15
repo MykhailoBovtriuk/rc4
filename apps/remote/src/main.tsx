@@ -1,0 +1,46 @@
+import { render } from 'preact';
+import '@fontsource-variable/inter/wght.css';
+import './shared/ui/styles.css';
+import { App, type Session } from './app.tsx';
+import { defaultDeviceName } from './lib/deviceName.ts';
+import { eventLog } from './lib/log.ts';
+import { parseHash } from './lib/pairing/parseHash.ts';
+import { remoteStore } from './state.ts';
+import { loadIdentity } from './lib/storage/identity.ts';
+import { createConnection } from './lib/transport/connection.ts';
+
+eventLog.add('info', `browser ${navigator.userAgent}`);
+eventLog.add('info', `secure context ${String(window.isSecureContext)}`);
+window.addEventListener('error', (e) => eventLog.add('error', `${e.message} @ ${e.filename}:${e.lineno}`));
+window.addEventListener('unhandledrejection', (e) => eventLog.add('error', `unhandled: ${String(e.reason)}`));
+
+// iOS opens a scanned URL that differs only in the hash inside the existing tab, without reloading.
+window.addEventListener('hashchange', () => {
+  if (parseHash(location.hash)) location.reload();
+});
+
+async function boot() {
+  const pairing = parseHash(location.hash);
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  const identity = await loadIdentity().catch(() => null);
+  let session: Session | null = null;
+  // The socket opens only on the user's tap: one opened right after a Camera scan stalls about 30 s on iOS.
+  const start = (): Session => {
+    const conn = createConnection({
+      url: `ws://${location.host}/ws`,
+      identity: pairing ? null : identity,
+      pairing,
+      deviceName: defaultDeviceName(navigator.userAgent),
+      log: (level, message) => eventLog.add(level, message),
+    });
+    session = { conn, remote: remoteStore((cb) => conn.onMessage(cb)) };
+    return session;
+  };
+  document.addEventListener('visibilitychange', () => {
+    eventLog.add('info', `page ${document.visibilityState}`);
+    if (document.visibilityState === 'visible') session?.conn.reconnect();
+  });
+  render(<App start={start} pairing={pairing !== null} host={location.hostname} />, document.getElementById('app')!);
+}
+
+void boot();

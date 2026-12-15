@@ -56,6 +56,10 @@ pub struct ActiveApp {
     pub app_id: String,
     pub name: String,
     pub kind: AppKind,
+    /// Edit actions whose shortcut the app's own menu has; absent where the OS
+    /// cannot read app menus, and then the remote shows them all.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actions: Option<Vec<String>>,
 }
 
 /// Both fields are null where the OS does not report desktops.
