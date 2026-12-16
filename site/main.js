@@ -1,24 +1,40 @@
 const REPO = 'https://github.com/MykhailoBovtriuk/rc4';
 const BUILDS = {
-  mac: { os: 'mac', file: 'rc4-macos.dmg', label: 'Download for macOS', note: 'Works on Apple Silicon and Intel.' },
+  'mac-arm64': {
+    os: 'mac',
+    file: 'rc4-macos-arm64.dmg',
+    label: 'Download for macOS',
+    note: 'For Apple Silicon, M1 and newer. On an Intel Mac, pick Intel with the arrow.',
+  },
+  'mac-x64': { os: 'mac', file: 'rc4-macos-x64.dmg', label: 'Download for macOS', note: 'For Macs with an Intel processor.' },
   x64: { os: 'win', file: 'rc4-windows-x64-setup.exe', label: 'Download for Windows', note: '64-bit, for Windows 10 and 11.' },
   arm64: { os: 'win', file: 'rc4-windows-arm64-setup.exe', label: 'Download for Windows', note: 'ARM, for Windows 10 and 11.' },
   x86: { os: 'win', file: 'rc4-windows-x86-setup.exe', label: 'Download for Windows', note: '32-bit, for Windows 10 and 11.' },
 };
 const $ = (id) => document.getElementById(id);
 
+// Only Chromium tells the architecture. Safari and Firefox call every Mac "Intel", so without hints the newer Mac
+// and 64-bit Windows are the guesses.
+async function cpuHints() {
+  const hints = navigator.userAgentData?.getHighEntropyValues?.(['architecture', 'bitness', 'wow64']);
+  return hints?.catch(() => null);
+}
+
+const macBuild = (cpu) => (cpu?.architecture === 'x86' ? 'mac-x64' : 'mac-arm64');
+
+function windowsBuild(cpu) {
+  if (cpu?.architecture === 'arm') return 'arm64';
+  return cpu?.bitness === '32' && !cpu.wow64 ? 'x86' : 'x64';
+}
+
 /** A build key, 'linux', 'phone', or null when the system is unknown. */
 async function detect() {
   const ua = navigator.userAgent;
   // iPadOS says it is a Mac; only the touch points give it away.
   if (/iPhone|iPad|iPod|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'phone';
-  if (/Macintosh/.test(ua)) return 'mac';
   if (/Linux|X11|CrOS/.test(ua)) return 'linux';
-  if (!/Windows/.test(ua)) return null;
-  // Only Chromium tells the architecture; elsewhere 64-bit is the safe guess.
-  const cpu = await navigator.userAgentData?.getHighEntropyValues?.(['architecture', 'bitness', 'wow64']).catch(() => null);
-  if (cpu?.architecture === 'arm') return 'arm64';
-  return cpu?.bitness === '32' && !cpu.wow64 ? 'x86' : 'x64';
+  if (!/Macintosh|Windows/.test(ua)) return null;
+  return /Macintosh/.test(ua) ? macBuild(await cpuHints()) : windowsBuild(await cpuHints());
 }
 
 /** The newest release, 'none' before the first one, or null when GitHub did not answer. */

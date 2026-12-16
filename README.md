@@ -13,7 +13,7 @@ Control your computer from your phone on your home network: volume, media, apps,
 
 ## Install
 
-Download from the [site](https://mykhailobovtriuk.github.io/rc4/) or the [Releases](https://github.com/MykhailoBovtriuk/rc4/releases) page: `rc4-macos.dmg` for macOS 13+, and `rc4-windows-<x64|arm64|x86>-setup.exe` for Windows 10 and 11. Linux is in progress; open an issue if you want it.
+Download from the [site](https://mykhailobovtriuk.github.io/rc4/) or the [Releases](https://github.com/MykhailoBovtriuk/rc4/releases) page: `rc4-macos-<arm64|x64>.dmg` for macOS 13+ (Apple Silicon or Intel), and `rc4-windows-<x64|arm64|x86>-setup.exe` for Windows 10 and 11. Linux is in progress; open an issue if you want it.
 
 ## Development
 
