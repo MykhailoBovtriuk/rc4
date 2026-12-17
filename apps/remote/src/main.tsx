@@ -3,11 +3,16 @@ import '@fontsource-variable/inter/wght.css';
 import './shared/ui/styles.css';
 import { App, type Session } from './app.tsx';
 import { defaultDeviceName } from './lib/deviceName.ts';
+import { setLocale } from './lib/i18n/index.ts';
 import { eventLog } from './lib/log.ts';
 import { parseHash } from './lib/pairing/parseHash.ts';
 import { remoteStore } from './state.ts';
 import { loadIdentity } from './lib/storage/identity.ts';
+import { applyTheme } from './lib/theme.ts';
 import { createConnection } from './lib/transport/connection.ts';
+
+// The computer puts its theme into the page, so even the first screen is right.
+applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
 
 eventLog.add('info', `browser ${navigator.userAgent}`);
 eventLog.add('info', `secure context ${String(window.isSecureContext)}`);
@@ -32,6 +37,10 @@ async function boot() {
       pairing,
       deviceName: defaultDeviceName(navigator.userAgent),
       log: (level, message) => eventLog.add(level, message),
+    });
+    conn.onMessage((m) => {
+      if (m.type === 'state' && m.key === 'language') setLocale(m.value);
+      if (m.type === 'state' && m.key === 'theme') applyTheme(m.value);
     });
     session = { conn, remote: remoteStore((cb) => conn.onMessage(cb)) };
     return session;

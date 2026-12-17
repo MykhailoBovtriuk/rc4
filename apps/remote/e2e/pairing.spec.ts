@@ -81,3 +81,22 @@ test('the phone connects after typing the code shown on the computer', async ({ 
     await stopAgent(agent);
   }
 });
+
+test.describe('a phone set to Ukrainian', () => {
+  test.use({ locale: 'uk-UA' });
+
+  test('still shows the language chosen on the computer', async ({ page }) => {
+    const agent = await startAgent(freshDataDir(), { language: 'nl' });
+    try {
+      await page.goto(agent.url);
+      await expect(page.getByRole('heading', { name: 'Verbinden met de computer' })).toBeVisible();
+      await page.getByRole('button', { name: 'Verbind' }).click();
+      await expect(page.getByTestId('status')).toHaveText('Verbonden', { timeout: 10_000 });
+      await page.getByRole('button', { name: 'Open afstandsbediening' }).click();
+      await expect(page.getByRole('navigation').getByRole('button', { name: 'Bureaubladen' })).toBeVisible();
+      expect(await page.locator('html').getAttribute('lang')).toBe('nl');
+    } finally {
+      await stopAgent(agent);
+    }
+  });
+});

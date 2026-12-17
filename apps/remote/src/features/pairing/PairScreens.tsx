@@ -5,6 +5,7 @@ import * as I from '../../shared/ui/icons.tsx';
 import { Frame } from './Frame.tsx';
 
 export { CodeScreen } from './CodeScreen.tsx';
+export { KeyboardHold } from './KeyboardHold.tsx';
 
 const SLOW_MS = 3000;
 

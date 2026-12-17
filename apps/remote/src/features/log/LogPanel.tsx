@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { t } from '../../lib/i18n/index.ts';
 import type { EventLog } from '../../lib/log.ts';
 
-const time = (t: number) => new Date(t).toISOString().slice(11, 23);
+const time = (ms: number) => new Date(ms).toISOString().slice(11, 23);
 
 /** Returns false when the system share sheet is unavailable (plain http) and the CSV must be shown. */
 async function shareCsv(log: EventLog): Promise<boolean> {
@@ -42,7 +43,7 @@ function CsvView({ csv, onClose }: { csv: string; onClose: () => void }) {
   );
 }
 
-export function LogPanel({ log }: { log: EventLog }) {
+export function LogPanel({ log, onHide }: { log: EventLog; onHide: () => void }) {
   const [entries, setEntries] = useState(log.entries);
   const [csv, setCsv] = useState<string | null>(null);
   const body = useRef<HTMLPreElement>(null);
@@ -53,6 +54,9 @@ export function LogPanel({ log }: { log: EventLog }) {
   return (
     <section class="logs" data-testid="logs">
       <header>
+        <button type="button" class="small" onClick={onHide}>
+          {t('hideLogs')}
+        </button>
         <span>Logs · {entries.length}</span>
         <button
           type="button"
