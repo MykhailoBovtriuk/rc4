@@ -1,5 +1,7 @@
 #![allow(clippy::unwrap_used)]
-use rc4_proto::{ActiveApp, AppKind, DesktopState, Outgoing, StatePush, VolumeState};
+use rc4_proto::{
+    ActiveApp, AppKind, DesktopState, Language, Outgoing, StatePush, Theme, VolumeState,
+};
 
 #[test]
 fn active_app_json() {
@@ -50,6 +52,44 @@ fn desktop_unknown_serialises_null() {
     assert_eq!(
         msg.to_json(),
         r#"{"v":1,"type":"state","key":"desktop","value":{"current":null,"total":null}}"#
+    );
+}
+
+#[test]
+fn language_json() {
+    for (language, tag) in [
+        (Language::Uk, "uk"),
+        (Language::Nl, "nl"),
+        (Language::En, "en"),
+    ] {
+        let msg = Outgoing::State(StatePush::Language(language));
+        assert_eq!(
+            msg.to_json(),
+            format!(r#"{{"v":1,"type":"state","key":"language","value":"{tag}"}}"#)
+        );
+    }
+}
+
+#[test]
+fn an_unknown_language_reads_as_english() {
+    assert_eq!(
+        serde_json::from_str::<Language>(r#""xx""#).unwrap(),
+        Language::En
+    );
+}
+
+#[test]
+fn theme_json() {
+    for (theme, tag) in [(Theme::Dark, "dark"), (Theme::Light, "light")] {
+        let msg = Outgoing::State(StatePush::Theme(theme));
+        assert_eq!(
+            msg.to_json(),
+            format!(r#"{{"v":1,"type":"state","key":"theme","value":"{tag}"}}"#)
+        );
+    }
+    assert_eq!(
+        serde_json::from_str::<Theme>(r#""sepia""#).unwrap(),
+        Theme::Dark
     );
 }
 

@@ -4,6 +4,9 @@ use std::path::PathBuf;
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
+use rc4_proto::{Language, Theme};
+
+const INDEX: &str = "index.html";
 
 #[derive(rust_embed::Embed)]
 #[folder = "../../apps/remote/dist"]
@@ -27,18 +30,46 @@ impl AssetSource {
         }
     }
 
-    pub fn response(&self, path: &str) -> Response {
-        let Some(body) = self.load(path) else {
-            return StatusCode::NOT_FOUND.into_response();
-        };
-        let mut res = (StatusCode::OK, body.into_owned()).into_response();
-        let h = res.headers_mut();
-        h.insert(CONTENT_TYPE, HeaderValue::from_static(content_type(path)));
-        if path == "index.html" {
-            h.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
-        }
-        res
+    /// The page says which language to speak and which theme to wear, so that even its first screen, shown before the
+    /// phone connects, matches the computer.
+    pub fn index(&self, language: Language, theme: Theme) -> Response {
+        let page = self.load(INDEX).map(|body| {
+            let html = String::from_utf8_lossy(&body);
+            // On the Home Screen iOS writes white over a translucent bar, unreadable on light.
+            let html = match theme {
+                Theme::Dark => html,
+                Theme::Light => html.replacen("black-translucent", "default", 1).into(),
+            };
+            html.replacen(
+                "<html lang=\"en\" data-theme=\"dark\">",
+                &format!(
+                    "<html lang=\"{}\" data-theme=\"{}\">",
+                    language.tag(),
+                    theme.tag()
+                ),
+                1,
+            )
+            .into_bytes()
+        });
+        reply(INDEX, page)
     }
+
+    pub fn response(&self, path: &str) -> Response {
+        reply(path, self.load(path).map(Cow::into_owned))
+    }
+}
+
+fn reply(path: &str, body: Option<Vec<u8>>) -> Response {
+    let Some(body) = body else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let mut res = (StatusCode::OK, body).into_response();
+    let h = res.headers_mut();
+    h.insert(CONTENT_TYPE, HeaderValue::from_static(content_type(path)));
+    if path == INDEX {
+        h.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    res
 }
 
 fn is_safe(path: &str) -> bool {

@@ -3,7 +3,8 @@ use std::time::Duration;
 
 use rc4_crypto::{Handshake, StaticKeypair, Transport};
 use rc4_platform::Platform;
-use rc4_proto::{ErrorCode, ErrorMsg, Os, Outgoing, StatePush};
+use rc4_proto::{ErrorCode, ErrorMsg, Language, Os, Outgoing, StatePush, Theme};
+use tokio::sync::watch;
 
 use crate::clock::Clock;
 use crate::devices::DeviceStore;
@@ -56,6 +57,8 @@ pub struct SessionDeps {
     pub clock: Arc<dyn Clock>,
     pub agent_name: String,
     pub os: Os,
+    pub language: watch::Receiver<Language>,
+    pub theme: watch::Receiver<Theme>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

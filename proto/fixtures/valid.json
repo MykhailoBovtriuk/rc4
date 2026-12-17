@@ -355,6 +355,18 @@
       }
     ]
   },
+  "state-language": {
+    "v": 1,
+    "type": "state",
+    "key": "language",
+    "value": "nl"
+  },
+  "state-theme": {
+    "v": 1,
+    "type": "state",
+    "key": "theme",
+    "value": "light"
+  },
   "state-nowPlaying": {
     "v": 1,
     "type": "state",

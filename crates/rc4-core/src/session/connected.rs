@@ -1,6 +1,6 @@
 use rc4_crypto::Transport;
 use rc4_proto::{
-    ALL_ACTIONS, Action, ErrorCode, ErrorMsg, Hello, Incoming, Outgoing, decode_incoming,
+    ALL_ACTIONS, Action, ErrorCode, ErrorMsg, Hello, Incoming, Outgoing, StatePush, decode_incoming,
 };
 
 use super::{
@@ -39,6 +39,10 @@ impl Session {
                 .into_iter()
                 .map(Outgoing::State),
         );
+        messages.push(Outgoing::State(StatePush::Language(
+            *self.deps.language.borrow(),
+        )));
+        messages.push(Outgoing::State(StatePush::Theme(*self.deps.theme.borrow())));
         for m in messages {
             match transport.encrypt(m.to_json().as_bytes()) {
                 Ok(frame) => out.push(SessionOutput::Send(frame)),

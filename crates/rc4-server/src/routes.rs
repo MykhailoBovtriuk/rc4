@@ -39,7 +39,9 @@ pub(crate) fn router(
 }
 
 async fn index(State(s): State<AppState>) -> Response {
-    s.assets.response("index.html")
+    let deps = (s.deps_factory)();
+    let (language, theme) = (*deps.language.borrow(), *deps.theme.borrow());
+    s.assets.index(language, theme)
 }
 
 async fn asset(State(s): State<AppState>, Path(path): Path<String>) -> Response {

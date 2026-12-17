@@ -906,6 +906,23 @@
       ],
       "type": "object"
     },
+    "Language": {
+      "description": "The language chosen on the computer; the phone shows the same one.",
+      "oneOf": [
+        {
+          "enum": [
+            "uk",
+            "nl"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "en",
+          "description": "Also any tag this version does not know, so that it never costs the rest of the settings.",
+          "type": "string"
+        }
+      ]
+    },
     "NowPlaying": {
       "properties": {
         "artUrl": {
@@ -1177,6 +1194,54 @@
             "value"
           ],
           "type": "object"
+        },
+        {
+          "properties": {
+            "key": {
+              "const": "language",
+              "type": "string"
+            },
+            "value": {
+              "$ref": "#/$defs/Language"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "key": {
+              "const": "theme",
+              "type": "string"
+            },
+            "value": {
+              "$ref": "#/$defs/Theme"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Theme": {
+      "description": "The theme the computer shows now; the phone shows the same one. «System» is resolved on the\ncomputer, so the phone never has to know about it.",
+      "oneOf": [
+        {
+          "enum": [
+            "light"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "dark",
+          "description": "Also any theme this version does not know.",
+          "type": "string"
         }
       ]
     },

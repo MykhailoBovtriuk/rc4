@@ -237,11 +237,28 @@ export type StatePush =
   | {
       key: "power";
       value: PowerState;
+    }
+  | {
+      key: "language";
+      value: Language;
+    }
+  | {
+      key: "theme";
+      value: Theme;
     };
 /**
  * Decides what the remote's first tab shows for the active app.
  */
 export type AppKind = "player" | "browser" | "generic";
+/**
+ * The language chosen on the computer; the phone shows the same one.
+ */
+export type Language = ("uk" | "nl") | "en";
+/**
+ * The theme the computer shows now; the phone shows the same one. «System» is resolved on the
+ * computer, so the phone never has to know about it.
+ */
+export type Theme = "light" | "dark";
 
 export interface Hello {
   agentVersion: string;

@@ -1,6 +1,9 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::language::Language;
+use crate::theme::Theme;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "key", content = "value", rename_all = "camelCase")]
 pub enum StatePush {
@@ -11,6 +14,8 @@ pub enum StatePush {
     Desktop(DesktopState),
     Displays(Vec<DisplayInfo>),
     Power(PowerState),
+    Language(Language),
+    Theme(Theme),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

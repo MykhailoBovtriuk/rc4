@@ -9,7 +9,7 @@ use rc4_core::pairing::PairingManager;
 use rc4_core::session::{Approver, SessionDeps};
 use rc4_crypto::StaticKeypair;
 use rc4_platform::fake::FakePlatform;
-use rc4_proto::Os;
+use rc4_proto::{Language, Os, Theme};
 use rc4_server::{AssetSource, RunningServer, ServerConfig, serve};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
@@ -56,6 +56,8 @@ async fn start_with(
             clock: Arc::new(SystemClock),
             agent_name: "desk".into(),
             os: Os::Macos,
+            language: tokio::sync::watch::Sender::new(Language::En).subscribe(),
+            theme: tokio::sync::watch::Sender::new(Theme::Dark).subscribe(),
         }),
         assets: AssetSource::Dir(remote),
         extra_routes: None,
