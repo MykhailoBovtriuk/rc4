@@ -6,6 +6,7 @@ use std::sync::Mutex;
 
 use objc2_core_foundation::CFString;
 
+use crate::ax::{Ref, app_element, attr};
 use crate::ffi;
 
 const SHIFT: i64 = 1;
@@ -27,24 +28,6 @@ pub fn action_for_shortcut(key: &str, modifiers: i64) -> Option<&'static str> {
 }
 
 const ORDER: [&str; 4] = ["edit.undo", "edit.redo", "edit.find", "edit.save"];
-
-struct Ref(*const c_void);
-
-impl Drop for Ref {
-    fn drop(&mut self) {
-        if !self.0.is_null() {
-            unsafe { ffi::CFRelease(self.0) }
-        }
-    }
-}
-
-fn attr(element: *const c_void, name: &str) -> Option<Ref> {
-    let name = CFString::from_str(name);
-    let mut value: *const c_void = std::ptr::null();
-    let name_ptr = (&raw const *name).cast::<c_void>();
-    let err = unsafe { ffi::AXUIElementCopyAttributeValue(element, name_ptr, &raw mut value) };
-    (err == 0 && !value.is_null()).then_some(Ref(value))
-}
 
 fn children(element: *const c_void) -> (Option<Ref>, Vec<*const c_void>) {
     let Some(array) = attr(element, "AXChildren") else {
@@ -104,11 +87,7 @@ fn walk(element: *const c_void, depth: u8, found: &mut Vec<&'static str>) {
 }
 
 fn read(pid: i32) -> Option<Vec<String>> {
-    let app = Ref(unsafe { ffi::AXUIElementCreateApplication(pid) });
-    if app.0.is_null() {
-        return None;
-    }
-    unsafe { ffi::AXUIElementSetMessagingTimeout(app.0, 0.5) };
+    let app = app_element(pid)?;
     let bar = attr(app.0, "AXMenuBar")?;
     let mut found = Vec::new();
     // Bar → menu bar item → menu → item → submenu → item (Edit › Find › Find…).

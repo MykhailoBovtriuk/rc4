@@ -31,12 +31,12 @@ impl Chord {
     }
 }
 
+pub const MINIMIZE: Chord = Chord::new(key::M, CMD);
 pub const LOCK_SCREEN: Chord = Chord::new(key::Q, CTRL | CMD);
 
 pub fn chord_for(action: &Action) -> Option<Chord> {
     let chord = match action {
         Action::WindowFullscreen => Chord::new(key::F, CTRL | CMD),
-        Action::WindowMinimize => Chord::new(key::M, CMD),
         Action::WindowNew => Chord::new(key::N, CMD),
         Action::WindowClose | Action::BrowserTabClose => Chord::new(key::W, CMD),
         Action::EditUndo => Chord::new(key::Z, CMD),

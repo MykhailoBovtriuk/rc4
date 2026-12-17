@@ -109,5 +109,10 @@ unsafe extern "C" {
         attribute: *const c_void,
         value: *mut *const c_void,
     ) -> i32;
+    pub fn AXUIElementSetAttributeValue(
+        element: *const c_void,
+        attribute: *const c_void,
+        value: *const c_void,
+    ) -> i32;
     pub fn AXUIElementSetMessagingTimeout(element: *const c_void, seconds: f32) -> i32;
 }

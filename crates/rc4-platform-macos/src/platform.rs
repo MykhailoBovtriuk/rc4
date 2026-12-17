@@ -11,7 +11,7 @@ use crate::chords::{self, Chord};
 use crate::events::{self, MediaKey, Pointer};
 use crate::hotkeys::{self, SpaceHotkeys};
 use crate::kind::{MUSIC, SPOTIFY};
-use crate::{apps, audio, nowplaying, system};
+use crate::{apps, audio, nowplaying, system, window};
 
 const TICK: Duration = Duration::from_millis(500);
 const NOW_PLAYING_EVERY: u32 = 4;
@@ -85,6 +85,10 @@ impl Shared {
         self.publish(StatePush::Apps(list), force);
     }
 
+    fn refresh_displays(&self, force: bool) {
+        self.publish(StatePush::Displays(system::displays()), force);
+    }
+
     fn refresh_now_playing(&self) {
         let players = self.running_players();
         if let Some(np) = nowplaying::query(&players) {
@@ -99,7 +103,7 @@ impl Shared {
         }
         self.refresh_apps(false);
         self.publish(StatePush::Power(system::power()), false);
-        self.publish(StatePush::Displays(system::displays()), false);
+        self.refresh_displays(false);
         if n.is_multiple_of(NOW_PLAYING_EVERY) {
             self.refresh_now_playing();
         }
@@ -207,6 +211,7 @@ impl Platform for MacPlatform {
                 self.shared.refresh_apps(true);
                 Ok(())
             }
+            Action::WindowMinimize => window::minimize_front(),
             Action::AppActivate { ref app_id } => apps::activate(app_id),
             Action::AppQuit { ref app_id } => apps::quit(app_id),
             Action::PointerMove { dx, dy } => self.pointer.move_by(dx, dy),
@@ -222,8 +227,7 @@ impl Platform for MacPlatform {
             Action::DesktopOverview => system::mission_control(None),
             Action::DesktopShowDesktop => system::mission_control(Some("1")),
             Action::DisplayList => {
-                self.shared
-                    .publish(StatePush::Displays(system::displays()), true);
+                self.shared.refresh_displays(true);
                 Ok(())
             }
             Action::PowerWake => system::wake(),
