@@ -11,11 +11,14 @@ pub struct PhoneView {
 pub struct TrayView {
     pub paused: bool,
     pub phones: Vec<PhoneView>,
+    /// The newer version, if there is one.
+    pub update: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MenuEntry {
     Status(String),
+    Update(String),
     Accept { checked: bool },
     Header(String),
     Phone(String),
@@ -43,14 +46,17 @@ pub fn status_line(view: &TrayView, t: &Locale) -> String {
 }
 
 pub fn menu_model(view: &TrayView, t: &Locale) -> Vec<MenuEntry> {
-    let mut items = vec![
-        MenuEntry::Status(status_line(view, t)),
+    let mut items = vec![MenuEntry::Status(status_line(view, t))];
+    if let Some(version) = &view.update {
+        items.push(MenuEntry::Update(t.with("menuUpdate", "version", version)));
+    }
+    items.extend([
         MenuEntry::Separator,
         MenuEntry::Accept {
             checked: !view.paused,
         },
         MenuEntry::Separator,
-    ];
+    ]);
     if !view.phones.is_empty() {
         items.push(MenuEntry::Header(t.t("menuPhones")));
         for p in &view.phones {
@@ -90,6 +96,7 @@ mod tests {
         let view = TrayView {
             paused: false,
             phones: vec![phone("iPhone", true), phone("Pixel 8", false)],
+            update: None,
         };
         assert_eq!(
             menu_model(&view, for_tag("en")),
@@ -116,6 +123,7 @@ mod tests {
         let mut view = TrayView {
             paused: false,
             phones: vec![phone("Pixel 8", false)],
+            update: None,
         };
         assert_eq!(status_line(&view, t), "Чекаю на телефон");
         view.phones[0].connected = true;
@@ -129,9 +137,21 @@ mod tests {
         let view = TrayView {
             paused: true,
             phones: vec![],
+            update: None,
         };
         let items = menu_model(&view, for_tag("en"));
         assert!(!items.iter().any(|i| matches!(i, MenuEntry::Header(_))));
         assert_eq!(items[2], MenuEntry::Accept { checked: false });
+    }
+
+    #[test]
+    fn a_newer_version_sits_right_under_the_status() {
+        let view = TrayView {
+            paused: false,
+            phones: vec![],
+            update: Some("0.2.0".into()),
+        };
+        let items = menu_model(&view, for_tag("uk"));
+        assert_eq!(items[1], MenuEntry::Update("Завантажити 0.2.0…".into()));
     }
 }

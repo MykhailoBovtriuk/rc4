@@ -4,6 +4,8 @@ pub mod icon;
 pub mod kind;
 
 #[cfg(windows)]
+pub mod appearance;
+#[cfg(windows)]
 mod apps;
 #[cfg(windows)]
 mod audio;

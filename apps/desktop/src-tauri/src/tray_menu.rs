@@ -16,6 +16,7 @@ const TRAY_PAUSED: &[u8] = include_bytes!("../icons/tray-paused.png");
 fn tray_view(shared: &Shared) -> TrayView {
     let connected = get(&shared.connected);
     let now = ZonedDateTime::now();
+    let update = get(&shared.update).map(|v| v.to_string());
     match shared.agent() {
         Ok(agent) => TrayView {
             paused: agent.paused(),
@@ -24,21 +25,23 @@ fn tray_view(shared: &Shared) -> TrayView {
                 .into_iter()
                 .map(|d| PhoneView {
                     connected: connected.contains_key(&d.public_key),
-                    last_seen: when::last_seen(d.last_seen, &now, shared.locale),
+                    last_seen: when::last_seen(d.last_seen, &now, shared.locale()),
                     name: d.name,
                 })
                 .collect(),
+            update,
         },
         Err(_) => TrayView {
             paused: false,
             phones: vec![],
+            update,
         },
     }
 }
 
 fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let shared = app.state::<Shared>();
-    let t = shared.locale;
+    let t = shared.locale();
     let menu = Menu::new(app)?;
     for (i, entry) in menu_model(&tray_view(&shared), t).into_iter().enumerate() {
         match entry {
@@ -50,6 +53,9 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
                     false,
                     None::<&str>,
                 )?)?,
+            MenuEntry::Update(text) => {
+                menu.append(&MenuItem::with_id(app, "update", text, true, None::<&str>)?)?;
+            }
             MenuEntry::Accept { checked } => menu.append(&CheckMenuItem::with_id(
                 app,
                 "accept",
@@ -101,6 +107,7 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<TrayIcon> {
                 refresh_tray(app);
                 let _ = tauri::Emitter::emit(app, crate::state::CHANGED, ());
             }
+            "update" => crate::update::open_page(app),
             "pair" => show_onboarding(app, true),
             "settings" => show_settings(app),
             "quit" => app.exit(0),

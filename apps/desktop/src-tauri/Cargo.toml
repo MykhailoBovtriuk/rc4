@@ -30,13 +30,18 @@ rc4-core = { path = "../../../crates/rc4-core" }
 rc4-platform = { path = "../../../crates/rc4-platform" }
 rc4-proto = { path = "../../../crates/rc4-proto" }
 rc4-server = { path = "../../../crates/rc4-server" }
+# The system TLS, the same as in the updater: no crypto provider to install, no C code to build.
+reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "system-proxy"] }
+semver = { version = "1", features = ["serde"] }
 serde.workspace = true
 serde_json.workspace = true
-sys-locale = "0.3"
 tauri = { version = "2.13.0", features = ["tray-icon", "image-png"] }
 tauri-plugin-autostart = "2.7.0"
 tauri-plugin-notification = "2.8.1"
+tauri-plugin-opener = "2.7.3"
 tauri-plugin-single-instance = "2.5.5"
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["native-tls", "system-proxy", "zip"] }
+thiserror.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "time", "sync"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

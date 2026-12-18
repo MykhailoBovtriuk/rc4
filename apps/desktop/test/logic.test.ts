@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deviceMeta, initialStep, lastSeen, nextStep, osGuess, stepsFor } from '../src/logic.ts';
+import { deviceMeta, generalSwitches, initialStep, lastSeen, nextStep, osGuess, stepsFor } from '../src/logic.ts';
 import type { Status } from '../src/api.ts';
 import { tableFor } from '../src/i18n.ts';
 
@@ -13,7 +13,7 @@ const base: Status = {
   asking: null,
   pairedName: null,
   perms: { accessibility: true, screen: false },
-  settings: { autostart: true, showInDock: false, notifyOnConnect: true, naturalScroll: true },
+  settings: { autostart: true, showInDock: false, notifyOnConnect: true, naturalScroll: true, autoUpdate: false, betaUpdates: false, language: 'en', theme: 'system' },
 };
 const en = tableFor('en');
 const uk = tableFor('uk');
@@ -78,5 +78,15 @@ describe('devices', () => {
     expect(deviceMeta({ key: 'b', name: 'Pixel 8', connected: false, lastSeenMs: at(2026, 11, 10, 21, 14) }, now, en, 'en')).toBe(
       'Android · last seen yesterday at 21:14',
     );
+  });
+});
+
+describe('general switches', () => {
+  it('offers beta versions only under automatic updates', () => {
+    expect(generalSwitches('macos', base.settings)).toEqual(['autostart', 'showInDock', 'notifyOnConnect', 'naturalScroll', 'autoUpdate']);
+    expect(generalSwitches('macos', { ...base.settings, autoUpdate: true }).at(-1)).toBe('betaUpdates');
+  });
+  it('has no Dock switch on Windows', () => {
+    expect(generalSwitches('windows', base.settings)).not.toContain('showInDock');
   });
 });

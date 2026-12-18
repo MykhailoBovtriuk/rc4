@@ -11,7 +11,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
 use crate::settings::Settings;
 use crate::state::{Ask, CHANGED, Shared, get, set, with};
-use crate::{app, bootstrap, tray_menu};
+use crate::{app, bootstrap, theme, tray_menu};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -99,7 +99,7 @@ pub fn status(with_pair: bool, shared: State<'_, Shared>) -> Result<Status, Stri
         }
     });
     Ok(Status {
-        lang: shared.locale.lang,
+        lang: shared.locale().lang,
         os: if cfg!(windows) { "windows" } else { "macos" },
         address: bootstrap::address(&shared, agent),
         pair,
@@ -183,7 +183,18 @@ pub fn set_settings(
             let _ = w.set_focus();
         }
     }
-    shared.agent()?.set_natural_scroll(settings.natural_scroll);
+    if (old.auto_update, old.beta_updates) != (settings.auto_update, settings.beta_updates) {
+        shared.update_wake.notify_one();
+    }
+    if old.language != settings.language {
+        app::retitle_settings(&app);
+    }
+    if old.theme != settings.theme {
+        theme::apply_choice(&app);
+    }
+    let agent = shared.agent()?;
+    agent.set_natural_scroll(settings.natural_scroll);
+    agent.set_language(settings.language);
     changed(&app);
     Ok(())
 }

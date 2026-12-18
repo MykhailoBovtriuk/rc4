@@ -1,7 +1,10 @@
 use std::io;
 use std::path::Path;
 
+use rc4_proto::Language;
 use serde::{Deserialize, Serialize};
+
+use crate::theme::ThemeChoice;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -14,6 +17,11 @@ pub struct Settings {
     pub show_in_dock: bool,
     pub notify_on_connect: bool,
     pub natural_scroll: bool,
+    pub auto_update: bool,
+    /// Counts only together with `auto_update`; see [`Settings::wants_beta`].
+    pub beta_updates: bool,
+    pub language: Language,
+    pub theme: ThemeChoice,
 }
 
 impl Default for Settings {
@@ -23,6 +31,10 @@ impl Default for Settings {
             show_in_dock: false,
             notify_on_connect: true,
             natural_scroll: true,
+            auto_update: false,
+            beta_updates: false,
+            language: Language::default(),
+            theme: ThemeChoice::default(),
         }
     }
 }
@@ -34,6 +46,11 @@ impl Settings {
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default()
+    }
+
+    /// The beta switch is hidden while automatic updates are off, so it must not act then.
+    pub fn wants_beta(self) -> bool {
+        self.auto_update && self.beta_updates
     }
 
     pub fn save(self, path: &Path) -> io::Result<()> {
@@ -55,6 +72,17 @@ mod tests {
     }
 
     #[test]
+    fn beta_counts_only_with_automatic_updates() {
+        let mut s = Settings {
+            beta_updates: true,
+            ..Settings::default()
+        };
+        assert!(!s.wants_beta());
+        s.auto_update = true;
+        assert!(s.wants_beta());
+    }
+
+    #[test]
     fn round_trips_and_fills_missing_keys() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("settings.json");
@@ -67,5 +95,53 @@ mod tests {
         };
         changed.save(&path).unwrap();
         assert_eq!(Settings::load(&path), changed);
+    }
+
+    #[test]
+    fn language_is_english_until_chosen_and_then_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        // A file from a version without the language setting.
+        std::fs::write(&path, br#"{"showInDock":true}"#).unwrap();
+        let mut s = Settings::load(&path);
+        assert_eq!(s.language.tag(), "en");
+        for (language, tag) in [(Language::Uk, "uk"), (Language::Nl, "nl")] {
+            s.language = language;
+            s.save(&path).unwrap();
+            assert_eq!(Settings::load(&path).language.tag(), tag);
+        }
+    }
+
+    #[test]
+    fn unknown_language_gives_english_and_keeps_the_rest() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        std::fs::write(&path, br#"{"language":"xx","showInDock":true}"#).unwrap();
+        let s = Settings::load(&path);
+        assert_eq!(s.language, Language::En);
+        assert!(s.show_in_dock);
+    }
+
+    #[test]
+    fn theme_follows_the_system_until_chosen_and_then_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        for unset in [
+            r#"{"showInDock":true}"#,
+            r#"{"theme":"sepia","showInDock":true}"#,
+        ] {
+            std::fs::write(&path, unset).unwrap();
+            let s = Settings::load(&path);
+            assert_eq!(s.theme, ThemeChoice::System);
+            assert!(s.show_in_dock);
+        }
+        for theme in [ThemeChoice::Light, ThemeChoice::Dark, ThemeChoice::System] {
+            let s = Settings {
+                theme,
+                ..Settings::default()
+            };
+            s.save(&path).unwrap();
+            assert_eq!(Settings::load(&path), s);
+        }
     }
 }

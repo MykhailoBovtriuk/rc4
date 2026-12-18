@@ -8,7 +8,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::settings::Settings;
 use crate::state::{DesktopApprover, Shared};
-use crate::{app, i18n, tray_menu};
+use crate::{app, theme, tray_menu, update};
 
 fn data_dir() -> Result<PathBuf, AgentError> {
     match std::env::var_os("RC4_DATA_DIR") {
@@ -82,16 +82,18 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         source,
     })?;
     let settings_path = dir.join("settings.json");
+    let update_memory = dir.join("update.json");
     let settings = Settings::load(&settings_path);
     app.manage(Shared {
         agent: OnceLock::new(),
-        locale: i18n::system(),
         settings_path,
         settings: Mutex::new(settings),
         ask: Mutex::new(None),
         paired_name: Mutex::new(None),
         connected: Mutex::new(HashMap::default()),
         mdns: Mutex::new(None),
+        update: Mutex::new(None),
+        update_wake: tokio::sync::Notify::new(),
     });
     let cfg = AgentConfig {
         extra_routes: if fake_platform().is_some() {
@@ -108,8 +110,11 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let agent = Arc::new(tauri::async_runtime::block_on(Agent::start(cfg))?);
     announce(app, &agent);
     agent.set_natural_scroll(settings.natural_scroll);
+    agent.set_language(settings.language);
     let first_run = agent.devices().is_empty();
     let _ = app.state::<Shared>().agent.set(agent.clone());
+    theme::apply_choice(app);
+    tauri::async_runtime::spawn(theme::follow_system(app.clone()));
     tauri::async_runtime::spawn(async move {
         let _ = agent.run_until(std::future::pending()).await;
     });
@@ -121,6 +126,8 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     } else {
         app::set_dock(app, settings.show_in_dock);
     }
+    // Last, so that it sees the first-run window and never restarts under it.
+    tauri::async_runtime::spawn(update::run(app.clone(), update_memory));
     Ok(())
 }
 

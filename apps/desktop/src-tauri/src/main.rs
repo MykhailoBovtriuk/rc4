@@ -8,8 +8,10 @@ mod commands;
 mod i18n;
 mod settings;
 mod state;
+mod theme;
 mod tray;
 mod tray_menu;
+mod update;
 mod when;
 
 use tauri::{Manager, RunEvent, WindowEvent};
@@ -25,6 +27,8 @@ fn main() {
             None,
         ))
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             commands::status,
             commands::new_code,

@@ -2,8 +2,16 @@ import type { Api, Settings, Status } from './api.ts';
 
 /** Lets the screens be opened with `pnpm dev` in a plain browser, without the Tauri shell. */
 export function mockApi(): Api {
-  const lang = navigator.language.startsWith('uk') ? 'uk' : 'en';
-  let settings: Settings = { autostart: true, showInDock: false, notifyOnConnect: true, naturalScroll: true };
+  let settings: Settings = {
+    autostart: true,
+    showInDock: false,
+    notifyOnConnect: true,
+    naturalScroll: true,
+    autoUpdate: false,
+    betaUpdates: false,
+    language: 'en',
+    theme: 'system',
+  };
   let devices = [
     { key: 'a', name: 'iPhone', connected: true, lastSeenMs: Date.now() },
     { key: 'b', name: 'Pixel 8', connected: false, lastSeenMs: Date.now() - 86_400_000 },
@@ -18,7 +26,7 @@ export function mockApi(): Api {
     async status(withPair): Promise<Status> {
       const age = Date.now() - started;
       return {
-        lang,
+        lang: settings.language,
         os: new URLSearchParams(location.search).get('os') === 'windows' ? 'windows' : 'macos',
         address: 'rc4-macbook.local:47800',
         pair: withPair ? { url: 'http://192.168.1.10:47800/#pair=demo', qrSvg, expiresAtMs: started + 120_000 } : null,

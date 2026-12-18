@@ -1,7 +1,17 @@
-import type { Os } from './i18n.ts';
+import type { Lang, Os, ThemeChoice } from './i18n.ts';
 
 export type Perms = { accessibility: boolean; screen: boolean };
-export type Settings = { autostart: boolean; showInDock: boolean; notifyOnConnect: boolean; naturalScroll: boolean };
+export type Settings = {
+  autostart: boolean;
+  showInDock: boolean;
+  notifyOnConnect: boolean;
+  naturalScroll: boolean;
+  autoUpdate: boolean;
+  betaUpdates: boolean;
+  language: Lang;
+  theme: ThemeChoice;
+};
+export type Switch = Exclude<keyof Settings, 'language' | 'theme'>;
 export type Device = { key: string; name: string; connected: boolean; lastSeenMs: number };
 export type Pair = { url: string; qrSvg: string; expiresAtMs: number };
 export type Status = {

@@ -1,4 +1,4 @@
-import type { Device, Status } from './api.ts';
+import type { Device, Settings, Status, Switch } from './api.ts';
 import { format, type Os, type Table } from './i18n.ts';
 
 export type Step = 'access' | 'phone' | 'done';
@@ -17,6 +17,12 @@ export function nextStep(step: Step, s: Status): Step {
   if (s.asking) return 'phone';
   if (s.pairedName) return 'done';
   return step;
+}
+
+/** Beta versions are a choice within automatic updates, so the switch appears only with them. */
+export function generalSwitches(os: Os, s: Settings): Switch[] {
+  const all: Switch[] = ['autostart', 'showInDock', 'notifyOnConnect', 'naturalScroll', 'autoUpdate', 'betaUpdates'];
+  return all.filter((k) => (k !== 'showInDock' || os === 'macos') && (k !== 'betaUpdates' || s.autoUpdate));
 }
 
 const DAY = 86_400_000;

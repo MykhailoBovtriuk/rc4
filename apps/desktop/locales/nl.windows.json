@@ -1,0 +1,5 @@
+{
+  "autostart": "Start samen met Windows",
+  "doneBody": "{name} is verbonden. Het venster wordt nu verborgen. Je vindt het rc4-pictogram rechtsonder in het systeemvak, naast de klok (misschien onder het pijltje ^): daar staan de status, nieuwe telefoons en instellingen.",
+  "permNetworkWhy": "Windows Firewall vraagt dit de eerste keer; sta particuliere netwerken toe"
+}

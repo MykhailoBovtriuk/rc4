@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
-import type { Api, Settings as Prefs, Status } from '../api.ts';
-import { tableFor, type Key, type Table } from '../i18n.ts';
-import { deviceMeta } from '../logic.ts';
+import type { Api, Settings as Values, Status, Switch } from '../api.ts';
+import { LANGUAGES, tableFor, themes, type Key, type Table } from '../i18n.ts';
+import { deviceMeta, generalSwitches } from '../logic.ts';
 import { useStatus } from '../useStatus.ts';
+import { Picker } from './Picker.tsx';
 
 type Section = 'devices' | 'general' | 'perms' | 'unlock';
 const SECTIONS: [Section, Key][] = [
@@ -72,19 +73,25 @@ export function Devices({ s, t, api, refresh }: Props) {
   );
 }
 
+const SWITCH_TEXT: Record<Switch, [Key, Key]> = {
+  autostart: ['autostart', 'autostartHint'],
+  showInDock: ['showInDock', 'showInDockHint'],
+  notifyOnConnect: ['notify', 'notifyHint'],
+  naturalScroll: ['naturalScroll', 'naturalScrollHint'],
+  autoUpdate: ['autoUpdate', 'autoUpdateHint'],
+  betaUpdates: ['betaUpdates', 'betaUpdatesHint'],
+};
+
 function General({ s, t, api, refresh }: Props) {
-  const rows: [keyof Prefs, Key, Key][] = [
-    ['autostart', 'autostart', 'autostartHint'],
-    ['showInDock', 'showInDock', 'showInDockHint'],
-    ['notifyOnConnect', 'notify', 'notifyHint'],
-    ['naturalScroll', 'naturalScroll', 'naturalScrollHint'],
-  ].filter(([k]) => s.os === 'macos' || k !== 'showInDock') as [keyof Prefs, Key, Key][];
-  const flip = (k: keyof Prefs) => void api.setSettings({ ...s.settings, [k]: !s.settings[k] }).then(refresh);
+  const rows = generalSwitches(s.os, s.settings).map((k) => [k, ...SWITCH_TEXT[k]] as const);
+  const set = (change: Partial<Values>) => void api.setSettings({ ...s.settings, ...change }).then(refresh);
   return (
     <div class="gap6">
       <h1 style={{ marginBottom: '8px' }}>{t.general}</h1>
+      <Picker name="language" label={t.language} options={LANGUAGES} value={s.settings.language} languages onPick={(language) => set({ language })} />
+      <Picker name="theme" label={t.theme} options={themes(t)} value={s.settings.theme} onPick={(theme) => set({ theme })} />
       {rows.map(([k, label, hint]) => (
-        <button key={k} class="switch" role="switch" aria-checked={s.settings[k]} onClick={() => flip(k)}>
+        <button key={k} class={`switch${k === 'betaUpdates' ? ' nested' : ''}`} role="switch" aria-checked={s.settings[k]} onClick={() => set({ [k]: !s.settings[k] })}>
           <span class="text">
             <span class="name">{t[label]}</span>
             <span class="hint">{t[hint]}</span>
