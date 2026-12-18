@@ -1,3 +1,5 @@
+import { setUpLanguage, t } from './i18n.js';
+
 const REPO = 'https://github.com/MykhailoBovtriuk/rc4';
 const BUILDS = {
   'mac-arm64': {
@@ -54,14 +56,14 @@ function showSystem(system) {
   document.querySelector(`.file[data-build="${system}"]`)?.classList.add('yours');
   if (build) {
     $('primary').href = document.querySelector(`[data-build="${system}"]`).href;
-    $('primary-label').textContent = build.label;
-    $('primary-note').textContent = `${build.note} Free and open source.`;
+    $('primary-label').textContent = t(build.label);
+    $('primary-note').textContent = `${t(build.note)} ${t('Free and open source.')}`;
   } else if (system === 'linux') {
-    $('primary-label').textContent = 'See what is available';
-    $('primary-note').textContent = 'The Linux version is in progress. rc4 runs on macOS and Windows for now.';
+    $('primary-label').textContent = t('See what is available');
+    $('primary-note').textContent = t('The Linux version is in progress. rc4 runs on macOS and Windows for now.');
   } else if (system === 'phone') {
-    $('primary-label').textContent = 'See versions';
-    $('primary-note').textContent = 'rc4 installs on the computer. Open this page on your Mac or PC to download it.';
+    $('primary-label').textContent = t('See versions');
+    $('primary-note').textContent = t('rc4 installs on the computer. Open this page on your Mac or PC to download it.');
   }
 }
 
@@ -73,26 +75,26 @@ function showRelease(release, system) {
     const asset = none ? null : release.assets.find((a) => a.name === BUILDS[link.dataset.build].file);
     link.href = asset?.browser_download_url ?? (none ? `${REPO}/releases` : release.html_url);
     const size = link.matches('.file') && asset && link.querySelector('span');
-    if (size) size.textContent = `${Math.round(asset.size / 1e6)} MB`;
+    if (size) size.textContent = t('{size} MB', { size: Math.round(asset.size / 1e6) });
   }
   const build = BUILDS[system];
   if (build) $('primary').href = document.querySelector(`[data-build="${system}"]`).href;
   if (none) {
-    $('release').textContent = 'The first version is not out yet. These buttons open the releases page until it is.';
-    if (build) $('primary-note').textContent = 'The first version is not out yet. Until then this button opens the releases page.';
+    $('release').textContent = t('The first version is not out yet. These buttons open the releases page until it is.');
+    if (build) $('primary-note').textContent = t('The first version is not out yet. Until then this button opens the releases page.');
     return;
   }
   const version = release.tag_name.replace(/^v/, '');
-  $('release').textContent = `Version ${version}, straight from GitHub.`;
-  if (build) $('primary-note').textContent = `Version ${version}. ${build.note}`;
+  $('release').textContent = t('Version {version}, straight from GitHub.', { version });
+  if (build) $('primary-note').textContent = `${t('Version {version}.', { version })} ${t(build.note)}`;
 }
 
 function setUpTabs() {
   const tabs = [...document.querySelectorAll('[role="tab"]')];
   const select = (tab) => {
-    for (const t of tabs) {
-      t.setAttribute('aria-selected', String(t === tab));
-      t.tabIndex = t === tab ? 0 : -1;
+    for (const other of tabs) {
+      other.setAttribute('aria-selected', String(other === tab));
+      other.tabIndex = other === tab ? 0 : -1;
     }
     $('screen-img').src = `assets/${tab.dataset.shot}.webp`;
     $('screen-img').alt = tab.dataset.alt;
@@ -123,8 +125,24 @@ function setUpPicker() {
   });
 }
 
+let system = null;
+let release = null;
+
+/** Texts that depend on the visitor's system, the newest release or the open tab. */
+function render() {
+  showSystem(system);
+  showRelease(release, system);
+  $('screen-img').alt = document.querySelector('[role="tab"][aria-selected="true"]').dataset.alt;
+}
+
 setUpTabs();
 setUpPicker();
-const system = detect();
-system.then(showSystem);
-Promise.all([latest(), system]).then(([release, s]) => showRelease(release, s));
+setUpLanguage(render);
+detect().then((found) => {
+  system = found;
+  render();
+});
+latest().then((found) => {
+  release = found;
+  render();
+});

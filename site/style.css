@@ -33,9 +33,11 @@ h3 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.01em; }
 .note { color: var(--muted); font-size: 0.9rem; max-width: 34em; }
 
 .top { display: flex; justify-content: space-between; align-items: center; padding-block: 1.25rem; }
-.top nav, footer nav { display: flex; gap: 1.5rem; }
+.top nav, footer nav { display: flex; align-items: center; gap: 1.5rem; }
 .top nav a, footer a { color: var(--body); text-decoration: none; font-size: 0.95rem; }
 .top nav a:hover, footer a:hover { color: var(--accent); }
+#language { min-height: 40px; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--text); font: inherit; font-size: 0.95rem; cursor: pointer; }
+#language:hover { border-color: var(--accent); }
 .brand { display: flex; align-items: center; gap: 0.6rem; color: var(--text); font-weight: 750; font-size: 1.15rem; text-decoration: none; }
 .brand svg { width: 32px; height: 32px; fill: var(--accent); }
 .brand path { fill: none; stroke: var(--on-accent); stroke-width: 2; stroke-linejoin: round; }
@@ -99,8 +101,8 @@ h3 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.01em; }
 .systems h3 { font-size: 1.4rem; }
 .systems p { color: var(--muted); margin-bottom: 0.6rem; }
 .systems .plain { color: var(--body); }
-.file { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 1rem; border-radius: 12px; background: var(--raised); color: var(--text); font-weight: 600; text-decoration: none; }
-.file span { color: var(--muted); font-weight: 400; }
+.file { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; min-height: 48px; padding: 0 1rem; border-radius: 12px; background: var(--raised); color: var(--text); font-weight: 600; text-decoration: none; }
+.file span { color: var(--muted); font-weight: 400; white-space: nowrap; }
 .file:hover { color: var(--accent); }
 .file.yours { background: var(--accent); color: var(--on-accent); }
 .file.yours span { color: inherit; }
@@ -126,8 +128,11 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1r
   .systems > div + div { border-left: 0; border-top: 1px solid var(--line); }
   #download { padding-block: 4.5rem; }
 }
-@media (max-width: 560px) {
+@media (max-width: 760px) {
   .top nav .wide { display: none; }
+}
+@media (max-width: 560px) {
+  .top nav a { display: none; }
   .stage .phone { border-width: 5px; border-radius: 22px; }
   footer nav { flex-wrap: wrap; gap: 0.75rem 1.5rem; }
 }
