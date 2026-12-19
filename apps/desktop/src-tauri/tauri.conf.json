@@ -24,6 +24,6 @@
     "macOS": { "minimumSystemVersion": "13.0" }
   },
   "plugins": {
-    "updater": { "pubkey": "", "endpoints": [], "requireSignedVersion": true }
+    "updater": { "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE0Njg5NEI3NkM3QzM3MTkKUldRWk4zeHN0NVJvcEZuWFdzYUFrTzhnQ2tzWmJIdWRsalkrWFIxSWFWR29qUWExUVBGcit0VG8K", "endpoints": [], "requireSignedVersion": true }
   }
 }
