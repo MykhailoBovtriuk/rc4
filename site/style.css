@@ -36,7 +36,8 @@ h3 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.01em; }
 .top nav, footer nav { display: flex; align-items: center; gap: 1.5rem; }
 .top nav a, footer a { color: var(--body); text-decoration: none; font-size: 0.95rem; }
 .top nav a:hover, footer a:hover { color: var(--accent); }
-#language { min-height: 40px; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--text); font: inherit; font-size: 0.95rem; cursor: pointer; }
+/* Own chevron: the native one sits against the edge; the gap on its right matches the gap before the text. */
+#language { appearance: none; min-height: 40px; padding: 0 calc(1.5rem + 12px) 0 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5' fill='none' stroke='%239ba1ac' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 12px; color: var(--text); font: inherit; font-size: 0.95rem; cursor: pointer; }
 #language:hover { border-color: var(--accent); }
 .brand { display: flex; align-items: center; gap: 0.6rem; color: var(--text); font-weight: 750; font-size: 1.15rem; text-decoration: none; }
 .brand svg { width: 32px; height: 32px; fill: var(--accent); }
