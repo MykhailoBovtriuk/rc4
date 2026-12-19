@@ -73,6 +73,7 @@ export const uk: Record<Key, string> = {
   trackpadSurface: 'Поверхня трекпада',
   trackpadHint: 'Водіть пальцем, щоб рухати мишку',
   trackpadHint2: 'Двома пальцями — прокрутка',
+  trackpadScroll: 'Смуга прокрутки',
   leftClick: 'Лівий',
   doubleClick: 'Подвійний',
   rightClick: 'Правий',

@@ -73,6 +73,7 @@ export const nl: Record<Key, string> = {
   trackpadSurface: 'Trackpadoppervlak',
   trackpadHint: 'Beweeg een vinger om de aanwijzer te verplaatsen',
   trackpadHint2: 'Twee vingers om te scrollen',
+  trackpadScroll: 'Scrollstrook',
   leftClick: 'Links',
   doubleClick: 'Dubbel',
   rightClick: 'Rechts',

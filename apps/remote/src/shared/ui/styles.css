@@ -135,12 +135,20 @@ svg { display: block; flex-shrink: 0; }
 /* Trackpad */
 .pad { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; border-radius: 28px; background: var(--divider); border: 1px solid var(--divider); overflow: hidden; }
 .pad-surface { flex: 1; position: relative; background-color: var(--surface); background-image: radial-gradient(var(--dots) 1px, transparent 1px); background-size: 18px 18px; touch-action: none; -webkit-touch-callout: none; }
-.pad-surface.touching { box-shadow: inset 0 0 0 1px var(--accent); }
+/* The touch ring is drawn over the whole area and follows the pad's inner radius (28px minus its 1px border). */
+.pad-area { flex: 1; min-height: 0; display: flex; position: relative; border-radius: 27px 27px 0 0; }
+.pad-area:last-child { border-radius: 27px; }
+.pad-area::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.pad-area:has(.touching)::after { box-shadow: inset 0 0 0 1px var(--accent); }
+.pad-scroll { flex: none; width: 5%; min-width: 22px; position: relative; background: var(--surface); border-left: 1px solid var(--line); display: flex; align-items: center; justify-content: center; touch-action: none; -webkit-touch-callout: none; }
+.pad-scroll-grip { width: 3px; height: 36px; border-radius: 2px; background: var(--line); }
+.pad-scroll.touching .pad-scroll-grip { background: var(--accent); }
 .pad-idle { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--faint); pointer-events: none; text-align: center; padding: 16px; }
 .pad-idle span:first-of-type { font-size: 14px; color: var(--muted); }
 .pad-idle span:last-of-type { font-size: 12px; }
-.pad-buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px; }
+.pad-buttons { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr); gap: 2px; }
 .pad-buttons button { height: 72px; border: none; background: var(--pad-button); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 15px; font-weight: 600; touch-action: none; }
+.pad-buttons button:nth-child(2) { font-size: 13px; padding: 0 2px; }
 .pad-buttons button span:last-child { font-size: 11px; font-weight: 500; opacity: 0.7; }
 .pad-buttons button.down { background: var(--accent); color: var(--on-accent); }
 

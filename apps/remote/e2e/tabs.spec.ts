@@ -54,6 +54,12 @@ test('every tab drives the computer', async ({ page, request }) => {
   await page.mouse.move(box.x + 120, box.y + 90, { steps: 8 });
   await page.mouse.up();
   await expect.poll(() => lastExecuted(request)).toBe('pointer.move');
+  const strip = (await page.getByTestId('trackpad-scroll').boundingBox())!;
+  await page.mouse.move(strip.x + strip.width / 2, strip.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(strip.x + strip.width / 2, strip.y + 140, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => lastExecuted(request)).toBe('pointer.scroll');
 
   await nav.getByRole('button', { name: 'Desktops' }).click();
   await expect(page.getByTestId('desktop-of')).toHaveText('Desktop 1 of 3');

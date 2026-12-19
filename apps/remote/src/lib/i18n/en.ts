@@ -71,6 +71,7 @@ export const en = {
   trackpadSurface: 'Trackpad surface',
   trackpadHint: 'Move a finger to move the pointer',
   trackpadHint2: 'Two fingers to scroll',
+  trackpadScroll: 'Scroll strip',
   leftClick: 'Left',
   doubleClick: 'Double',
   rightClick: 'Right',
