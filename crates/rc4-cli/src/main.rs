@@ -13,6 +13,7 @@ use qrcode::render::unicode::Dense1x2;
 use rc4_agent::{Agent, AgentConfig, AgentError};
 use rc4_core::session::Approver;
 use rc4_platform::Platform;
+use rc4_proto::{Language, Theme};
 use rc4_server::AssetSource;
 
 #[derive(Parser)]
@@ -46,6 +47,12 @@ struct ServeArgs {
     /// Serve the web remote from this directory instead of the copy built into the binary.
     #[arg(long)]
     remote_dir: Option<PathBuf>,
+    /// Language of the remote on the phone.
+    #[arg(long, default_value = "en", value_parser = ["uk", "nl", "en"])]
+    language: String,
+    /// Theme of the remote on the phone.
+    #[arg(long, default_value = "dark", value_parser = ["dark", "light"])]
+    theme: String,
     /// Address to listen on.
     #[arg(long, default_value_t = IpAddr::V4(Ipv4Addr::UNSPECIFIED))]
     bind: IpAddr,
@@ -232,6 +239,15 @@ async fn serve(args: ServeArgs, (platform, extra_routes): PlatformParts) -> Resu
         .await?,
     );
 
+    agent.set_language(match args.language.as_str() {
+        "uk" => Language::Uk,
+        "nl" => Language::Nl,
+        _ => Language::En,
+    });
+    agent.set_theme(match args.theme.as_str() {
+        "light" => Theme::Light,
+        _ => Theme::Dark,
+    });
     println!("rc4 is listening on port {}", agent.port());
     let printer = agent.clone();
     let offers = tokio::spawn(async move {

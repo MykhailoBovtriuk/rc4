@@ -16,7 +16,7 @@
     />
     <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
-    <script src="main.js" defer></script>
+    <script src="main.js" type="module"></script>
   </head>
   <body>
     <header class="top wrap">
@@ -28,8 +28,13 @@
       <nav aria-label="Page">
         <a class="wide" href="#connect">Connect</a>
         <a class="wide" href="#remote">The remote</a>
-        <a href="#download">Download</a>
+        <a class="wide" href="#download">Download</a>
         <a href="https://github.com/MykhailoBovtriuk/rc4">GitHub</a>
+        <select id="language" aria-label="Language" autocomplete="off" hidden>
+          <option value="uk" lang="uk">Українська</option>
+          <option value="nl" lang="nl">Nederlands</option>
+          <option value="en" lang="en" selected>English</option>
+        </select>
       </nav>
     </header>
 

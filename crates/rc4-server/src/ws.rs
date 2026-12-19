@@ -6,9 +6,9 @@ use axum::http::header::{HOST, ORIGIN};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use rc4_core::session::{APPROVAL_TIMEOUT, CLOSE_BAD_FRAME, CLOSE_TIMEOUT, Session, SessionOutput};
-use tokio::sync::broadcast::error::RecvError;
 use tokio::time::{Instant, sleep_until};
 
+use crate::pushes::Pushes;
 use crate::routes::AppState;
 
 pub const MAX_FRAME_BYTES: usize = 65_535;
@@ -51,7 +51,7 @@ async fn close(socket: &mut WebSocket, code: u16, reason: &'static str) {
 
 async fn run(mut socket: WebSocket, state: AppState) {
     let deps = (state.deps_factory)();
-    let mut states = Some(deps.platform.subscribe());
+    let mut pushes = Pushes::new(&deps);
     let mut session = Session::new(deps);
     let handshake_deadline = Instant::now() + HANDSHAKE_TIMEOUT;
     let mut last_frame = Instant::now();
@@ -66,21 +66,9 @@ async fn run(mut socket: WebSocket, state: AppState) {
                 last_frame = Instant::now();
                 keep_going
             }
-            push = async {
-                match states.as_mut() {
-                    Some(rx) => rx.recv().await,
-                    None => std::future::pending().await,
-                }
-            } => match push {
-                Ok(s) => match session.push_state(&s) {
-                    Some(frame) => socket.send(Message::Binary(frame.into())).await.is_ok(),
-                    None => true,
-                },
-                Err(RecvError::Lagged(_)) => true,
-                Err(RecvError::Closed) => {
-                    states = None;
-                    true
-                }
+            state = pushes.next() => match session.push_state(&state) {
+                Some(frame) => socket.send(Message::Binary(frame.into())).await.is_ok(),
+                None => true,
             },
             () = sleep_until(deadline) => {
                 on_timeout(&mut socket, &mut session).await;

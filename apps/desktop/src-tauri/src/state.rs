@@ -4,10 +4,11 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use rc4_agent::Agent;
 use rc4_core::session::Approver;
+use semver::Version;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::i18n::Locale;
+use crate::i18n::{Locale, for_tag};
 use crate::settings::Settings;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -18,7 +19,6 @@ pub struct Ask {
 
 pub struct Shared {
     pub agent: OnceLock<Arc<Agent>>,
-    pub locale: &'static Locale,
     pub settings_path: PathBuf,
     pub settings: Mutex<Settings>,
     pub ask: Mutex<Option<Ask>>,
@@ -26,9 +26,18 @@ pub struct Shared {
     pub paired_name: Mutex<Option<String>>,
     pub connected: Mutex<HashMap<[u8; 32], String>>,
     pub mdns: Mutex<Option<rc4_agent::mdns::Announcement>>,
+    /// A newer version than this one, once a check has found it.
+    pub update: Mutex<Option<Version>>,
+    /// Wakes the update loop when its switches change.
+    pub update_wake: tokio::sync::Notify,
 }
 
 impl Shared {
+    /// Read on every use: the language can change while rc4 runs.
+    pub fn locale(&self) -> &'static Locale {
+        for_tag(get(&self.settings).language.tag())
+    }
+
     pub fn agent(&self) -> Result<&Arc<Agent>, String> {
         self.agent
             .get()
@@ -94,7 +103,7 @@ impl Approver for DesktopApprover {
             if get(&shared.settings).notify_on_connect {
                 crate::app::notify(
                     &self.app,
-                    &shared.locale.with("notifyConnected", "name", device_name),
+                    &shared.locale().with("notifyConnected", "name", device_name),
                 );
             }
         }
@@ -119,7 +128,7 @@ impl Approver for DesktopApprover {
             crate::app::notify(
                 &self.app,
                 &shared
-                    .locale
+                    .locale()
                     .with("notifyDisconnected", "name", device_name),
             );
         }

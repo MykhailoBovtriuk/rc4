@@ -4,16 +4,20 @@ mod action;
 mod envelope;
 mod error;
 mod hello;
+mod language;
 mod state;
+mod theme;
 
 pub use action::{ALL_ACTIONS, Action, Button};
 pub use envelope::{Incoming, IncomingFrame, Outgoing, OutgoingFrame, decode_incoming};
 pub use error::{ErrorCode, ErrorMsg};
 pub use hello::{Hello, Os};
+pub use language::Language;
 pub use state::{
     ActiveApp, AppInfo, AppKind, DesktopState, DisplayInfo, NowPlaying, PowerState, StatePush,
     VolumeState,
 };
+pub use theme::Theme;
 
 pub const PROTOCOL_VERSION: u16 = 1;
 

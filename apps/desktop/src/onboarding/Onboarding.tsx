@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Api, Status } from '../api.ts';
 import { format, tableFor, type Table } from '../i18n.ts';
-import { PhoneIcon, WifiIcon } from '../icons.tsx';
 import { initialStep, nextStep, stepsFor, type Step } from '../logic.ts';
 import { useStatus } from '../useStatus.ts';
 
@@ -131,12 +130,6 @@ function Done({ s, t, api }: Props) {
     <div class="col">
       <h1>{t.doneTitle}</h1>
       <p class="body">{format(t, 'doneBody', { name: s.pairedName ?? '' })}</p>
-      <div class="menubar" aria-hidden="true">
-        <WifiIcon />
-        <span class="me">
-          <PhoneIcon />
-        </span>
-      </div>
       <div class="foot">
         <button class="btn primary big" onClick={() => void api.hideWindow()}>
           {t.hideWindow}

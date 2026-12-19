@@ -5,8 +5,10 @@
     reason = "FFI values (counts, pixels, volumes) are bounded by the OS APIs that return them"
 )]
 
+pub mod appearance;
 mod apps;
 mod audio;
+mod ax;
 pub mod chords;
 mod events;
 mod ffi;
@@ -17,6 +19,7 @@ pub mod nowplaying;
 pub mod permissions;
 mod platform;
 mod system;
+mod window;
 
 pub use platform::{MacPlatform, capabilities_for};
 

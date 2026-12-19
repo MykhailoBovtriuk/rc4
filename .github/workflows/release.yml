@@ -12,7 +12,22 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  check:
+    runs-on: ubuntu-24.04
+    env:
+      UPDATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+    steps:
+      - name: Signing secrets are set
+        run: |
+          test -n "$UPDATE_KEY" || { echo "::error::Secret TAURI_SIGNING_PRIVATE_KEY is missing"; exit 1; }
+          test -n "$MACOS_CERTIFICATE" || { echo "::error::Secret MACOS_CERTIFICATE is missing"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: node apps/desktop/scripts/update-manifest.mjs check "$GITHUB_REF_NAME"
+
   macos:
+    needs: check
     name: macos (${{ matrix.arch }})
     strategy:
       matrix:
@@ -34,17 +49,47 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @rc4/remote build
-      # Ad-hoc signature: Apple Silicon refuses unsigned code; there is no paid certificate yet.
-      - run: >-
-          pnpm --filter @rc4/desktop tauri build --target ${{ matrix.target }} --bundles dmg
-          --config '{"bundle":{"macOS":{"signingIdentity":"-"}}}'
-      - run: cp target/${{ matrix.target }}/release/bundle/dmg/*.dmg rc4-macos-${{ matrix.arch }}.dmg
+      # A self-signed certificate: Gatekeeper still warns, but every release has the same identity,
+      # and macOS ties the Accessibility permission to that identity.
+      - name: Import the signing certificate
+        env:
+          CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -hex 16)"
+          echo "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -t 7200 -u "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/certificate.p12"
+      - env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: >-
+          pnpm --filter @rc4/desktop tauri build --target ${{ matrix.target }} --bundles app,dmg
+          --config '{"bundle":{"createUpdaterArtifacts":true,"macOS":{"signingIdentity":"rc4 release"}}}'
+      - name: The app carries the release certificate
+        run: |
+          app=target/${{ matrix.target }}/release/bundle/macos/rc4.app
+          codesign --verify --deep --strict "$app"
+          codesign -d -r- "$app" 2>&1 | tee /dev/stderr | grep -q 'certificate'
+      - run: |
+          cd target/${{ matrix.target }}/release/bundle
+          name="$GITHUB_WORKSPACE/rc4-macos-${{ matrix.arch }}"
+          cp dmg/*.dmg "$name.dmg"
+          cp macos/rc4.app.tar.gz "$name.app.tar.gz"
+          cp macos/rc4.app.tar.gz.sig "$name.app.tar.gz.sig"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-${{ matrix.arch }}
-          path: rc4-macos-${{ matrix.arch }}.dmg
+          path: rc4-macos-${{ matrix.arch }}.*
 
   windows:
+    needs: check
     name: windows (${{ matrix.arch }})
     strategy:
       matrix:
@@ -68,13 +113,21 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @rc4/remote build
-      - run: pnpm --filter @rc4/desktop tauri build --target ${{ matrix.target }} --bundles nsis
-      - shell: pwsh
-        run: Copy-Item (Get-Item target/${{ matrix.target }}/release/bundle/nsis/*.exe) rc4-windows-${{ matrix.arch }}-setup.exe
+      - env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        shell: bash
+        run: >-
+          pnpm --filter @rc4/desktop tauri build --target ${{ matrix.target }} --bundles nsis
+          --config '{"bundle":{"createUpdaterArtifacts":true}}'
+      - shell: bash
+        run: |
+          cp target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe rc4-windows-${{ matrix.arch }}-setup.exe
+          cp target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe.sig rc4-windows-${{ matrix.arch }}-setup.exe.sig
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-${{ matrix.arch }}
-          path: rc4-windows-${{ matrix.arch }}-setup.exe
+          path: rc4-windows-${{ matrix.arch }}-setup.exe*
 
   publish:
     # A manual run only builds: its installers stay in the run's artifacts.
@@ -84,10 +137,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
+      # rc4 reads latest.json of the release it wants to install.
+      - run: |
+          node apps/desktop/scripts/update-manifest.mjs build "$GITHUB_REF_NAME" dist > latest.json
+          mv latest.json dist/
+          rm dist/*.sig
       # The download page links to releases/latest/download/<name>, so the file names never change.
       - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "rc4 $GITHUB_REF_NAME" --generate-notes --prerelease="$PRERELEASE"
         env:

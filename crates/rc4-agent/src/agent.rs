@@ -7,9 +7,9 @@ use rc4_core::devices::{DeviceRecord, DeviceStore, FileDeviceStore};
 use rc4_core::pairing::{Offer, PairingManager};
 use rc4_core::pause::PausablePlatform;
 use rc4_core::session::{SESSION_TTL_MS, SessionDeps};
-use rc4_proto::Os;
+use rc4_proto::{Language, Os, Theme};
 use rc4_server::{RunningServer, ServerConfig};
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, watch};
 use tokio::task::JoinHandle;
 
 use crate::{AgentConfig, AgentError};
@@ -26,6 +26,8 @@ pub struct Agent {
     devices: Arc<FileDeviceStore>,
     pairing: Arc<PairingManager>,
     platform: Arc<PausablePlatform>,
+    language: watch::Sender<Language>,
+    theme: watch::Sender<Theme>,
     fingerprint: String,
     bind: IpAddr,
     port: u16,
@@ -42,6 +44,15 @@ pub fn current_os() -> Os {
     }
 }
 
+/// Wakes the phones only when the value is really new.
+fn replace<T: PartialEq>(sender: &watch::Sender<T>, value: T) {
+    sender.send_if_modified(|current| {
+        let changed = *current != value;
+        *current = value;
+        changed
+    });
+}
+
 impl Agent {
     pub async fn start(cfg: AgentConfig) -> Result<Self, AgentError> {
         let dir = &cfg.data_dir;
@@ -54,7 +65,9 @@ impl Agent {
             Arc::new(FileDeviceStore::open(dir.join("devices.json")).map_err(AgentError::Devices)?);
         let pairing = Arc::new(PairingManager::new(Arc::new(SystemClock)));
         let platform = Arc::new(PausablePlatform::new(cfg.platform));
+        let (language, theme) = (watch::Sender::default(), watch::Sender::default());
         let factory = {
+            let (language, theme) = (language.subscribe(), theme.subscribe());
             let (keypair, devices, pairing, platform) = (
                 keypair.clone(),
                 devices.clone(),
@@ -71,6 +84,8 @@ impl Agent {
                 clock: Arc::new(SystemClock),
                 agent_name: agent_name.clone(),
                 os: current_os(),
+                language: language.clone(),
+                theme: theme.clone(),
             }
         };
         let RunningServer {
@@ -91,6 +106,8 @@ impl Agent {
             devices,
             pairing,
             platform,
+            language,
+            theme,
             fingerprint: rc4_crypto::fingerprint(&keypair.public),
             bind: cfg.bind,
             port: local_addr.port(),
@@ -184,6 +201,16 @@ impl Agent {
 
     pub fn set_natural_scroll(&self, on: bool) {
         self.platform.set_natural_scroll(on);
+    }
+
+    /// Phones that are connected switch at once, the others when they open the page.
+    pub fn set_language(&self, language: Language) {
+        replace(&self.language, language);
+    }
+
+    /// Reaches the phones the same way as the language.
+    pub fn set_theme(&self, theme: Theme) {
+        replace(&self.theme, theme);
     }
 
     /// Serves until `stop` resolves or the server fails. Only the first call waits.

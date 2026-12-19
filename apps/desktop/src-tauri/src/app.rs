@@ -2,7 +2,8 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_autostart::ManagerExt as _;
 use tauri_plugin_notification::NotificationExt as _;
 
-use crate::state::Shared;
+use crate::state::{Shared, get};
+use crate::theme;
 
 pub const MAIN: &str = "main";
 pub const SETTINGS: &str = "settings";
@@ -45,13 +46,14 @@ fn open_window(app: &AppHandle, label: &str, url: &str, title: &str, width: f64)
         let _ = w.set_focus();
         return;
     }
+    let choice = get(&app.state::<Shared>().settings).theme;
     let built = WebviewWindowBuilder::new(app, label, WebviewUrl::App(url.into()))
         .title(title)
         .inner_size(width, 520.0)
         .resizable(false)
         .maximizable(false)
-        .theme(Some(tauri::Theme::Dark))
-        .background_color(tauri::window::Color(0x17, 0x19, 0x1e, 0xff))
+        .theme(choice.for_window())
+        .background_color(theme::background(theme::current(app)))
         .center()
         .focused(true)
         .build();
@@ -72,8 +74,15 @@ pub fn show_onboarding(app: &AppHandle, pair: bool) {
 }
 
 pub fn show_settings(app: &AppHandle) {
-    let title = app.state::<Shared>().locale.t("settingsTitle");
+    let title = app.state::<Shared>().locale().t("settingsTitle");
     open_window(app, SETTINGS, "index.html#settings", &title, 760.0);
+}
+
+/// The page redraws itself in the new language, the title bar does not.
+pub fn retitle_settings(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(SETTINGS) {
+        let _ = w.set_title(&app.state::<Shared>().locale().t("settingsTitle"));
+    }
 }
 
 /// The Dock icon (when shown) and a second launch open whatever the person most likely wants.

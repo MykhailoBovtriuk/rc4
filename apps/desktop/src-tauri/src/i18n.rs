@@ -30,19 +30,15 @@ static EN: LazyLock<Locale> =
     LazyLock::new(|| Locale::parse("en", include_str!("../../locales/en.json")));
 static UK: LazyLock<Locale> =
     LazyLock::new(|| Locale::parse("uk", include_str!("../../locales/uk.json")));
+static NL: LazyLock<Locale> =
+    LazyLock::new(|| Locale::parse("nl", include_str!("../../locales/nl.json")));
 
 pub fn for_tag(tag: &str) -> &'static Locale {
-    if tag.to_ascii_lowercase().starts_with("uk") {
-        &UK
-    } else {
-        &EN
+    match tag {
+        "uk" => &UK,
+        "nl" => &NL,
+        _ => &EN,
     }
-}
-
-/// Ukrainian when it is anywhere in the preferred languages, as the phone remote does.
-pub fn system() -> &'static Locale {
-    let uk = sys_locale::get_locales().any(|tag| for_tag(&tag).lang == "uk");
-    for_tag(if uk { "uk" } else { "en" })
 }
 
 #[cfg(test)]
@@ -50,9 +46,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn picks_ukrainian_for_uk_tags_only() {
-        assert_eq!(for_tag("uk-UA").lang, "uk");
-        assert_eq!(for_tag("en-US").lang, "en");
+    fn picks_the_table_by_tag_and_english_otherwise() {
+        assert_eq!(for_tag("uk").lang, "uk");
+        assert_eq!(for_tag("nl").lang, "nl");
+        assert_eq!(for_tag("en").lang, "en");
         assert_eq!(for_tag("").lang, "en");
     }
 

@@ -17,13 +17,14 @@ export interface Agent {
   output: () => string;
 }
 
-export function startAgent(dataDir: string, opts: { autoApprove?: boolean } = {}): Promise<Agent> {
+export function startAgent(dataDir: string, opts: { autoApprove?: boolean; language?: string } = {}): Promise<Agent> {
   const proc = spawn(
     binary,
     [
       'serve',
       '--fake',
       ...(opts.autoApprove === false ? [] : ['--auto-approve']),
+      ...(opts.language ? ['--language', opts.language] : []),
       '--data-dir',
       dataDir,
       '--remote-dir',

@@ -10,7 +10,8 @@ use rc4_core::session::{
 };
 use rc4_crypto::{Handshake, Pattern, StaticKeypair, Transport, pairing_code};
 use rc4_platform::fake::FakePlatform;
-use rc4_proto::{Action, ErrorCode, Os, Outgoing, OutgoingFrame};
+use rc4_proto::{Action, ErrorCode, Language, Os, Outgoing, OutgoingFrame, StatePush, Theme};
+use tokio::sync::watch;
 
 enum Answer {
     /// Accepts without a code, like `rc4 serve --auto-approve`.
@@ -77,6 +78,8 @@ struct Env {
     platform: Arc<FakePlatform>,
     approver: Arc<TestApprover>,
     clock: Arc<TestClock>,
+    language: watch::Sender<Language>,
+    theme: watch::Sender<Theme>,
 }
 
 impl Env {
@@ -95,6 +98,8 @@ impl Env {
             ])),
             approver: Arc::new(TestApprover(answer, std::sync::Mutex::default())),
             clock,
+            language: watch::Sender::new(Language::En),
+            theme: watch::Sender::new(Theme::Dark),
         }
     }
 
@@ -108,6 +113,8 @@ impl Env {
             clock: self.clock.clone(),
             agent_name: "desk".into(),
             os: Os::Macos,
+            language: self.language.subscribe(),
+            theme: self.theme.subscribe(),
         })
     }
 }
@@ -242,6 +249,19 @@ async fn xx_pairing_ends_with_hello_and_snapshot() {
     let device = env.devices.get(&phone.keys.public).unwrap();
     assert_eq!(device.name, "Test phone");
     assert!(s.is_connected());
+}
+
+#[tokio::test]
+async fn phone_learns_the_chosen_language_and_theme_on_connect() {
+    let env = Env::new(Answer::Auto);
+    env.language.send_replace(Language::Uk);
+    let (_, mut phone) = paired(&env).await;
+    env.language.send_replace(Language::Nl);
+    env.theme.send_replace(Theme::Light);
+    let mut s = env.session();
+    let (msgs, _) = phone.reconnect(&mut s, env.agent.public).await;
+    assert!(msgs.contains(&Outgoing::State(StatePush::Language(Language::Nl))));
+    assert!(msgs.contains(&Outgoing::State(StatePush::Theme(Theme::Light))));
 }
 
 #[tokio::test]

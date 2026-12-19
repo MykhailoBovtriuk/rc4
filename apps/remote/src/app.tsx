@@ -1,12 +1,12 @@
 import type { ActionName } from '@rc4/proto-ts';
-import { useCallback, useEffect, useState } from 'preact/hooks';
-import { t } from './lib/i18n/index.ts';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { locale, onLocale, t } from './lib/i18n/index.ts';
 import { eventLog } from './lib/log.ts';
 import { LogPanel } from './features/log/LogPanel.tsx';
 import { allowedWhileOff, type RemoteStore, screenOff } from './state.ts';
 import type { Connection } from './lib/transport/connection.ts';
 import type { Ctx } from './shared/ui/common.tsx';
-import { CodeScreen, ConfirmScreen, DoneScreen, StatusScreen } from './features/pairing/PairScreens.tsx';
+import { CodeScreen, ConfirmScreen, DoneScreen, KeyboardHold, StatusScreen } from './features/pairing/PairScreens.tsx';
 import { Shell, type Tab, errorKey, useToast } from './shared/ui/Shell.tsx';
 import { ActiveTab } from './features/active-app/ActiveTab.tsx';
 import { AppsTab } from './features/apps/AppsTab.tsx';
@@ -83,7 +83,7 @@ function Remote({ session, logs, setLogs }: { session: Session; logs: boolean; s
       tab={tab}
       onTab={setTab}
       toast={toast}
-      logs={logs && <LogPanel log={eventLog} />}
+      logs={logs && <LogPanel log={eventLog} onHide={() => setLogs(false)} />}
     >
       {tab === 'active' && <ActiveTab ctx={ctx} />}
       {tab === 'apps' && <AppsTab ctx={ctx} onOpened={() => setTab('active')} />}
@@ -104,9 +104,12 @@ function Remote({ session, logs, setLogs }: { session: Session; logs: boolean; s
 
 export function App(props: { start: () => Session; pairing: boolean; host: string }) {
   const [session, setSession] = useState<Session | null>(() => (props.pairing ? null : props.start()));
+  // A change of language on the computer redraws every screen.
+  useSubscribe(locale, onLocale, []);
   const [logs, setLogs] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [everConnected, setEverConnected] = useState(false);
+  const keyboard = useRef<HTMLInputElement>(null);
   const conn = session?.conn ?? null;
   const connState = useSubscribe(
     () => conn?.state ?? null,
@@ -123,7 +126,11 @@ export function App(props: { start: () => Session; pairing: boolean; host: strin
 
   let page;
   if (!session || !conn) {
-    page = <ConfirmScreen host={props.host} onConnect={() => setSession(props.start())} />;
+    const connect = () => {
+      keyboard.current?.focus({ preventScroll: true });
+      setSession(props.start());
+    };
+    page = <ConfirmScreen host={props.host} onConnect={connect} />;
   } else if (connState === 'awaitingApproval') {
     page = <CodeScreen onCode={(code) => conn.confirmCode(code)} />;
   } else if (showDone && connState === 'connected') {
@@ -140,7 +147,8 @@ export function App(props: { start: () => Session; pairing: boolean; host: strin
   return (
     <div class="app">
       <div class="page">{page}</div>
-      {logs && <LogPanel log={eventLog} />}
+      <KeyboardHold pairing={props.pairing} state={connState} inputRef={keyboard} />
+      {logs && <LogPanel log={eventLog} onHide={() => setLogs(false)} />}
       <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 16px calc(8px + env(safe-area-inset-bottom))' }}>
         <button type="button" class="small-btn" onClick={() => setLogs(!logs)}>
           {logs ? t('hideLogs') : t('showLogs')}

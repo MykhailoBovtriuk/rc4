@@ -44,6 +44,11 @@
   "todayAt": "today at {time}",
   "yesterdayAt": "yesterday at {time}",
   "general": "General",
+  "language": "Language",
+  "theme": "Theme",
+  "themeSystem": "System",
+  "themeDark": "Dark",
+  "themeLight": "Light",
   "autostart": "Start with the Mac",
   "autostartHint": "rc4 starts in the background after you sign in",
   "showInDock": "Show in Dock",
@@ -67,5 +72,11 @@
   "menuSettings": "Settings…",
   "menuQuit": "Quit rc4",
   "notifyConnected": "{name} connected",
-  "notifyDisconnected": "{name} disconnected"
+  "notifyDisconnected": "{name} disconnected",
+  "autoUpdate": "Update automatically",
+  "autoUpdateHint": "rc4 installs a new version and restarts when no phone is connected",
+  "betaUpdates": "Beta versions too",
+  "betaUpdatesHint": "Newer features earlier, with more bugs",
+  "menuUpdate": "Download {version}…",
+  "notifyUpdate": "Version {version} is available. Download it from the rc4 menu."
 }

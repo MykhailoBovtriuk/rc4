@@ -44,6 +44,11 @@
   "todayAt": "сьогодні о {time}",
   "yesterdayAt": "учора о {time}",
   "general": "Загальні",
+  "language": "Мова",
+  "theme": "Тема",
+  "themeSystem": "Системна",
+  "themeDark": "Темна",
+  "themeLight": "Світла",
   "autostart": "Запускати разом із Mac",
   "autostartHint": "rc4 стартує у фоні після входу в систему",
   "showInDock": "Показувати в Dock",
@@ -67,5 +72,11 @@
   "menuSettings": "Налаштування…",
   "menuQuit": "Вийти з rc4",
   "notifyConnected": "{name} підключено",
-  "notifyDisconnected": "{name} відключився"
+  "notifyDisconnected": "{name} відключився",
+  "autoUpdate": "Оновлювати автоматично",
+  "autoUpdateHint": "rc4 встановлює нову версію й перезапускається, коли жоден телефон не підключений",
+  "betaUpdates": "Оновлювати й до бета-версій",
+  "betaUpdatesHint": "Нові можливості раніше, але з більшою кількістю помилок",
+  "menuUpdate": "Завантажити {version}…",
+  "notifyUpdate": "Доступна версія {version}. Завантаж її через меню rc4."
 }
