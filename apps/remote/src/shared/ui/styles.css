@@ -51,14 +51,15 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overscroll-behavior: none; }
-body { -webkit-user-select: none; user-select: none; }
+/* The page never scrolls or zooms: everything fits the screen, and only the trackpad takes drags. */
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { opacity: 0.4; }
 h1, h2, p { margin: 0; }
 svg { display: block; flex-shrink: 0; }
 
-.app { display: flex; flex-direction: column; height: 100dvh; }
+.app { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
 .app > .page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 /* Header */
@@ -80,8 +81,9 @@ svg { display: block; flex-shrink: 0; }
 .icon.s52 { width: 52px; height: 52px; border-radius: 14px; font-size: 22px; }
 
 /* Content */
-.main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 8px max(20px, env(safe-area-inset-right)) 20px max(20px, env(safe-area-inset-left)); }
-.main.fill { overflow: hidden; }
+.main { flex: 1; min-height: 0; overflow: hidden; container: main / size; display: flex; flex-direction: column; gap: clamp(8px, 2dvh, 16px); padding: 8px max(20px, env(safe-area-inset-right)) 20px max(20px, env(safe-area-inset-left)); }
+.main.fill { padding: 4px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); }
+.main > * { flex-shrink: 0; }
 .section { display: flex; flex-direction: column; gap: 10px; }
 .section h2 { font-size: 15px; font-weight: 600; }
 .hint { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.45; }
@@ -118,6 +120,9 @@ svg { display: block; flex-shrink: 0; }
 .vol-head span { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .vol-row { display: flex; align-items: center; gap: 12px; padding: 12px; }
 .vol-row .sq { width: 52px; height: 52px; flex-shrink: 0; border-radius: 16px; }
+.bri-card { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px; }
+.bri-row { display: flex; align-items: center; gap: 12px; }
+.bri-row .sq { width: 52px; height: 52px; flex-shrink: 0; border-radius: 16px; }
 .sq { height: 64px; border-radius: 18px; background: var(--raised); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
 .sq.on { background: var(--accent); color: var(--on-accent); }
 .slider { -webkit-appearance: none; appearance: none; width: 100%; flex: 1; min-width: 0; height: 28px; margin: 0; background: transparent; outline: none; touch-action: pan-y; }
@@ -127,20 +132,32 @@ svg { display: block; flex-shrink: 0; }
 .slider::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); border: 4px solid var(--bg); }
 
 /* Apps */
-.app-tile { height: 112px; border-radius: 20px; background: var(--surface); border: 1px solid var(--divider); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 8px; min-width: 0; }
+/* The only list that scrolls: running apps can be more than fit. The tabs below never move. */
+.apps-grid { --tile: 112px; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: var(--tile); align-content: start; gap: 10px; }
+.apps-grid > .hint { grid-column: 1 / -1; }
+.app-tile { height: var(--tile); border-radius: 20px; background: var(--surface); border: 1px solid var(--divider); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 8px; min-width: 0; }
 .app-tile.active { background: var(--tint); border: 2px solid var(--accent); }
 .app-tile span:last-child { font-size: 13px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-between { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 
 /* Trackpad */
 .pad { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; border-radius: 28px; background: var(--divider); border: 1px solid var(--divider); overflow: hidden; }
-.pad-surface { flex: 1; position: relative; background-color: var(--surface); background-image: radial-gradient(var(--dots) 1px, transparent 1px); background-size: 18px 18px; touch-action: none; -webkit-touch-callout: none; }
-.pad-surface.touching { box-shadow: inset 0 0 0 1px var(--accent); }
+.pad-surface { flex: 1; position: relative; background-color: var(--surface); background-image: radial-gradient(var(--dots) 1px, transparent 1px); background-size: 18px 18px; background-position: center; touch-action: none; -webkit-touch-callout: none; }
+/* The touch ring is drawn over the whole area and follows the pad's inner radius (28px minus its 1px border). */
+.pad-area { flex: 1; min-height: 0; display: flex; position: relative; border-radius: 27px 27px 0 0; }
+.pad-area:last-child { border-radius: 27px; }
+.pad-area::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.pad-area:has(.touching)::after { box-shadow: inset 0 0 0 1px var(--accent); }
+/* Lies over the right edge of the surface, so the pad keeps its full width and even sides. */
+.pad-scroll { position: absolute; top: 0; right: 0; bottom: 0; width: 5%; min-width: 22px; border-left: 1px solid var(--line); display: flex; align-items: center; justify-content: center; touch-action: none; -webkit-touch-callout: none; }
+.pad-scroll-grip { width: 3px; height: 36px; border-radius: 2px; background: var(--line); }
+.pad-scroll.touching .pad-scroll-grip { background: var(--accent); }
 .pad-idle { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--faint); pointer-events: none; text-align: center; padding: 16px; }
 .pad-idle span:first-of-type { font-size: 14px; color: var(--muted); }
 .pad-idle span:last-of-type { font-size: 12px; }
-.pad-buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px; }
+.pad-buttons { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr); gap: 2px; }
 .pad-buttons button { height: 72px; border: none; background: var(--pad-button); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 15px; font-weight: 600; touch-action: none; }
+.pad-buttons button:nth-child(2) { font-size: 13px; padding: 0 2px; }
 .pad-buttons button span:last-child { font-size: 11px; font-weight: 500; opacity: 0.7; }
 .pad-buttons button.down { background: var(--accent); color: var(--on-accent); }
 
@@ -161,6 +178,11 @@ svg { display: block; flex-shrink: 0; }
 .row-btn .lines span:first-child { font-size: 16px; font-weight: 600; }
 .row-btn .lines span:last-child { font-size: 13px; color: var(--muted); }
 .link-btn { background: none; border: none; color: var(--accent-text); font-size: 15px; font-weight: 600; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+/* Rows of .main as long as nothing packs them into a grid. */
+.power { display: contents; }
+.power > * { flex-shrink: 0; }
+.control-foot { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.link-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .small-btn { background: var(--raised); border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font-size: 13px; padding: 8px 14px; align-self: center; }
 
 /* Nav */
@@ -216,3 +238,107 @@ svg { display: block; flex-shrink: 0; }
 .screen-off button:not([data-keep]), .screen-off input, .screen-off .pad-surface, .screen-off [data-testid="desktops"] { opacity: 0.35; pointer-events: none; }
 .screen-off .dialog button { opacity: 1; pointer-events: auto; }
 .nav.screen-off button[disabled] { opacity: 0.35; }
+
+/* Short screens (a phone in Safari with its bars, small iPhones): the same screens, packed tighter, so nothing scrolls. */
+@media (max-height: 720px) {
+  .top { padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: 8px; }
+  .top-text { gap: 4px; }
+  .title h1 { font-size: 20px; }
+  .title h1.section-title { font-size: 18px; }
+  .icon { width: 32px; height: 32px; border-radius: 10px; font-size: 15px; }
+  .nav { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+  .nav button { min-height: 46px; gap: 2px; }
+}
+@container main (max-height: 600px) {
+  .card { padding: 12px; }
+  .vol-card { gap: 10px; padding: 14px 16px; }
+  .vol-head span { font-size: 20px; }
+  .sq { height: 48px; border-radius: 14px; }
+  .vol-row { padding: 8px; }
+  .vol-row .sq { width: 44px; height: 44px; border-radius: 14px; }
+  .bri-card { gap: 8px; padding: 12px 16px; }
+  .bri-row .sq { width: 44px; height: 44px; border-radius: 14px; }
+  .np-art { width: 64px; height: 64px; border-radius: 12px; }
+  .transport { gap: 20px; padding: 0; }
+  .round { width: 52px; height: 52px; }
+  .round.big { width: 80px; height: 80px; }
+  .section { gap: 6px; }
+  .section h2 { font-size: 14px; }
+  .grid2 { gap: 8px; }
+  .tile { min-height: 52px; flex-direction: row; gap: 8px; border-radius: 14px; }
+  .tile .keys { display: none; }
+  .btn { height: 48px; border-radius: 14px; }
+  .row-btn { min-height: 56px; padding: 8px 12px; gap: 12px; border-radius: 16px; }
+  .row-btn .badge { width: 40px; height: 40px; border-radius: 12px; }
+  .row-btn .lines { min-width: 0; }
+  .row-btn .lines span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .apps-grid { --tile: 88px; gap: 8px; }
+  .app-tile { gap: 4px; padding: 4px; }
+  .app-tile .icon.s52 { width: 44px; height: 44px; border-radius: 12px; font-size: 19px; }
+  .hint { font-size: 12px; }
+  .link-btn { min-height: 40px; }
+  .desk-card { padding: 14px; gap: 10px; }
+}
+@container main (max-height: 470px) {
+  /* Volume becomes one row: quieter, mute, slider, louder. */
+  .vol-card { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px; }
+  .vol-head { display: none; }
+  .vol-card .grid3 { display: contents; }
+  .vol-card .slider { order: 3; }
+  .vol-card .sq { width: 44px; height: 44px; }
+  .vol-card .sq:last-child { order: 4; }
+  .bri-card { padding: 8px; }
+  .bri-row { gap: 8px; }
+  .np-art { width: 48px; height: 48px; }
+  .np-title { font-size: 16px; }
+  .round { width: 48px; height: 48px; }
+  .round.big { width: 64px; height: 64px; }
+  .section h2 { display: none; }
+  .section .grid2 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .tile { min-height: 52px; flex-direction: column; gap: 2px; padding: 4px 2px; font-size: 11px; line-height: 1.2; text-align: center; }
+  .btn { height: 40px; }
+  .row-btn { min-height: 42px; padding: 3px 12px; }
+  .row-btn .badge { width: 34px; height: 34px; }
+  .row-btn .lines span:last-child { display: none; }
+  .control-foot { flex-direction: row; justify-content: center; }
+  .small-btn { padding: 6px 12px; flex-shrink: 0; }
+  .link-btn { min-height: 36px; min-width: 0; font-size: 14px; }
+}
+
+/* Control with the brightness card holds one card more, so it packs tighter sooner. */
+@container main (max-height: 840px) {
+  .main:has(.bri-card) {
+    & .card { padding: 12px; }
+    & .vol-card { gap: 10px; padding: 14px 16px; }
+    & .vol-head span { font-size: 20px; }
+    & .sq { height: 48px; border-radius: 14px; }
+    & .bri-card { gap: 8px; padding: 12px 16px; }
+    & .bri-row .sq { width: 44px; height: 44px; }
+    & .row-btn { min-height: 56px; padding: 8px 12px; gap: 12px; border-radius: 16px; }
+    & .row-btn .badge { width: 40px; height: 40px; border-radius: 12px; }
+    & .row-btn .lines { min-width: 0; }
+    & .row-btn .lines span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .link-btn { min-height: 40px; }
+  }
+}
+@container main (max-height: 652px) {
+  .main:has(.bri-card) {
+    & .vol-card { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px; }
+    & .vol-head { display: none; }
+    & .vol-card .grid3 { display: contents; }
+    & .vol-card .slider { order: 3; }
+    & .vol-card .sq { width: 44px; height: 44px; }
+    & .vol-card .sq:last-child { order: 4; }
+    & .bri-card { padding: 8px; }
+    & .bri-row { gap: 8px; }
+    /* The power rows pair up, title only. */
+    & .power { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    & .row-btn { min-height: 42px; padding: 3px 10px; gap: 8px; }
+    & .row-btn .badge { width: 34px; height: 34px; }
+    & .row-btn .lines span:first-child { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .row-btn .lines span:last-child { display: none; }
+    & .control-foot { flex-direction: row; justify-content: center; }
+    & .small-btn { padding: 6px 12px; flex-shrink: 0; }
+    & .link-btn { min-height: 36px; min-width: 0; font-size: 14px; }
+  }
+}

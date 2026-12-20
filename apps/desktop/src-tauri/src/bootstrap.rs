@@ -10,7 +10,7 @@ use crate::settings::Settings;
 use crate::state::{DesktopApprover, Shared};
 use crate::{app, theme, tray_menu, update};
 
-fn data_dir() -> Result<PathBuf, AgentError> {
+pub fn data_dir() -> Result<PathBuf, AgentError> {
     match std::env::var_os("RC4_DATA_DIR") {
         Some(dir) => Ok(dir.into()),
         None => rc4_agent::default_data_dir(),
@@ -75,6 +75,16 @@ fn platform() -> Result<Arc<dyn Platform>, &'static str> {
     }
 }
 
+/// Built on its own thread: the UI thread belongs to the window library, and an adapter that
+/// sets up per-thread state there (COM on Windows) breaks the first window.
+fn platform_off_ui_thread() -> Result<Arc<dyn Platform>, Box<dyn std::error::Error>> {
+    let built = std::thread::spawn(platform)
+        .join()
+        .map_err(|_| "the system adapter panicked while starting")??;
+    crate::crash::note("system adapter ready");
+    Ok(built)
+}
+
 pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let dir = data_dir()?;
     std::fs::create_dir_all(&dir).map_err(|source| AgentError::DataDir {
@@ -103,11 +113,12 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         },
         ..AgentConfig::new(
             dir,
-            platform()?,
+            platform_off_ui_thread()?,
             Arc::new(DesktopApprover { app: app.clone() }),
         )
     };
     let agent = Arc::new(tauri::async_runtime::block_on(Agent::start(cfg))?);
+    crate::crash::note(&format!("serving on port {}", agent.port()));
     announce(app, &agent);
     agent.set_natural_scroll(settings.natural_scroll);
     agent.set_language(settings.language);
@@ -120,6 +131,7 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     });
 
     tray_menu::build_tray(app)?;
+    crate::crash::note("tray ready");
     if first_run {
         app::set_dock(app, true);
         app::show_onboarding(app, false);

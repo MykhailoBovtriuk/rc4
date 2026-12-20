@@ -5,6 +5,7 @@
 mod app;
 mod bootstrap;
 mod commands;
+mod crash;
 mod i18n;
 mod settings;
 mod state;
@@ -18,7 +19,12 @@ use tauri::{Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 
 fn main() {
-    let app = tauri::Builder::default()
+    if std::env::args().nth(1).as_deref() == Some(crash::REPORT_ARG) {
+        crash::dialog::show();
+        return;
+    }
+    crash::install();
+    let built = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             app::show_something(app);
         }))
@@ -39,9 +45,12 @@ fn main() {
             commands::pair_phone,
         ])
         .setup(|app| {
-            bootstrap::setup(app.handle()).inspect_err(|e| {
-                eprintln!("rc4: {e}");
-            })
+            // Tauri would turn the error into a panic on the event loop; this says what failed.
+            if let Err(e) = bootstrap::setup(app.handle()) {
+                crash::fatal("rc4 could not start", &*e);
+            }
+            crash::note("started");
+            Ok(())
         })
         .on_window_event(|window, event| {
             if let WindowEvent::Destroyed = event
@@ -50,8 +59,11 @@ fn main() {
                 state::set(&window.state::<state::Shared>().paired_name, None);
             }
         })
-        .build(tauri::generate_context!())
-        .expect("rc4 failed to start");
+        .build(tauri::generate_context!());
+    let app = match built {
+        Ok(app) => app,
+        Err(e) => crash::fatal("rc4 could not start", &e),
+    };
     app.run(|app, event| match event {
         // Closing the last window must not quit: rc4 keeps serving from the menu bar.
         RunEvent::ExitRequested { api, code, .. } if code.is_none() => api.prevent_exit(),

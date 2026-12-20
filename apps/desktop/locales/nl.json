@@ -78,5 +78,11 @@
   "betaUpdates": "Ook bètaversies",
   "betaUpdatesHint": "Eerder nieuwe functies, maar met meer fouten",
   "menuUpdate": "Download {version}…",
-  "notifyUpdate": "Versie {version} is beschikbaar. Download deze via het rc4-menu."
+  "notifyUpdate": "Versie {version} is beschikbaar. Download deze via het rc4-menu.",
+  "crashTitle": "rc4 kon niet starten",
+  "crashText": "Er ging iets mis en rc4 is gestopt. Hieronder staat het logboek van wat er gebeurde. Kopieer het en stuur het naar de ontwikkelaar, of open de logmap.",
+  "crashLogAt": "Volledig logboek: {path}",
+  "crashCopy": "Kopiëren",
+  "crashOpenLogs": "Logmap openen",
+  "crashClose": "Sluiten"
 }

@@ -28,6 +28,15 @@
       "appId": "com.spotify.client"
     }
   },
+  "cmd-brightness.set": {
+    "v": 1,
+    "type": "cmd",
+    "id": 1,
+    "action": "brightness.set",
+    "args": {
+      "level": 0.5
+    }
+  },
   "cmd-browser.tabClose": {
     "v": 1,
     "type": "cmd",
@@ -333,6 +342,20 @@
         "kind": "browser"
       }
     ]
+  },
+  "state-brightness": {
+    "v": 1,
+    "type": "state",
+    "key": "brightness",
+    "value": {
+      "level": 0.7
+    }
+  },
+  "state-brightness-unavailable": {
+    "v": 1,
+    "type": "state",
+    "key": "brightness",
+    "value": null
   },
   "state-desktop": {
     "v": 1,

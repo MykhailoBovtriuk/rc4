@@ -26,6 +26,27 @@ fn volume_round_trip() {
     p.execute(&Action::VolumeSet { level: before }).unwrap();
 }
 
+fn brightness(p: &MacPlatform) -> Option<f64> {
+    p.snapshot()
+        .into_iter()
+        .find_map(|s| match s {
+            StatePush::Brightness(b) => Some(b.map(|b| b.level)),
+            _ => None,
+        })
+        .expect("brightness is always published, null when unavailable")
+}
+
+#[test]
+#[ignore = "changes the built-in screen's brightness"]
+fn brightness_round_trip() {
+    let p = MacPlatform::new();
+    let before = brightness(&p).expect("this Mac has an open built-in screen");
+    p.execute(&Action::BrightnessSet { level: 0.4 }).unwrap();
+    assert!((brightness(&p).unwrap() - 0.4).abs() < 0.02);
+    p.execute(&Action::BrightnessSet { level: before }).unwrap();
+    assert!((brightness(&p).unwrap() - before).abs() < 0.02);
+}
+
 #[test]
 #[ignore = "reads the running apps"]
 fn finder_is_listed_with_an_icon() {

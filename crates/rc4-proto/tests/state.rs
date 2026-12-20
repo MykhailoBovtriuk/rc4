@@ -1,6 +1,7 @@
 #![allow(clippy::unwrap_used)]
 use rc4_proto::{
-    ActiveApp, AppKind, DesktopState, Language, Outgoing, StatePush, Theme, VolumeState,
+    ActiveApp, AppKind, BrightnessState, DesktopState, Language, Outgoing, StatePush, Theme,
+    VolumeState,
 };
 
 #[test]
@@ -41,6 +42,26 @@ fn volume_json() {
         msg.to_json(),
         r#"{"v":1,"type":"state","key":"volume","value":{"level":0.25,"muted":false}}"#
     );
+}
+
+#[test]
+fn brightness_json() {
+    let msg = Outgoing::State(StatePush::Brightness(Some(BrightnessState { level: 0.7 })));
+    assert_eq!(
+        msg.to_json(),
+        r#"{"v":1,"type":"state","key":"brightness","value":{"level":0.7}}"#
+    );
+}
+
+#[test]
+fn brightness_unavailable_serialises_null() {
+    let msg = Outgoing::State(StatePush::Brightness(None));
+    assert_eq!(
+        msg.to_json(),
+        r#"{"v":1,"type":"state","key":"brightness","value":null}"#
+    );
+    let back: Outgoing = serde_json::from_str(&msg.to_json()).unwrap();
+    assert_eq!(back, msg);
 }
 
 #[test]

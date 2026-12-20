@@ -78,5 +78,11 @@
   "betaUpdates": "Beta versions too",
   "betaUpdatesHint": "Newer features earlier, with more bugs",
   "menuUpdate": "Download {version}…",
-  "notifyUpdate": "Version {version} is available. Download it from the rc4 menu."
+  "notifyUpdate": "Version {version} is available. Download it from the rc4 menu.",
+  "crashTitle": "rc4 could not start",
+  "crashText": "Something went wrong and rc4 stopped. The log below shows what happened. Copy it and send it to the developer, or open the log folder.",
+  "crashLogAt": "Full log: {path}",
+  "crashCopy": "Copy",
+  "crashOpenLogs": "Open log folder",
+  "crashClose": "Close"
 }

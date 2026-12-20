@@ -49,6 +49,15 @@ cargo test --workspace
 pnpm test
 ```
 
+### Run the app
+
+```bash
+nvm use
+pnpm dev
+```
+
+This starts the desktop app with `tauri dev`. A change in Rust rebuilds and restarts it, a change in the window UI (`apps/desktop`) shows at once, and a change in the phone remote (`apps/remote`) is rebuilt on save: reload the page on the phone to see it. Arguments after `--` go to `tauri dev`, for example `pnpm dev -- --features fake`.
+
 ### After changing the protocol
 
 `proto/schema/rc4-protocol.schema.json` and `packages/proto-ts/src/generated.ts` are generated from `crates/rc4-proto`. Regenerate them and commit the result; CI fails if they are out of date.

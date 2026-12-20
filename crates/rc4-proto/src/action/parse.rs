@@ -109,6 +109,9 @@ impl Action {
             "volume.set" => Self::VolumeSet {
                 level: args::<Level>(name, raw)?.level,
             },
+            "brightness.set" => Self::BrightnessSet {
+                level: args::<Level>(name, raw)?.level,
+            },
             "volume.step" => Self::VolumeStep {
                 delta: args::<Delta>(name, raw)?.delta,
             },
@@ -162,7 +165,9 @@ impl Action {
         let name = self.name();
         let pointer_ok = |d: f64| d.abs() <= MAX_POINTER_DELTA;
         match self {
-            Self::VolumeSet { level } if !(0.0..=1.0).contains(level) => {
+            Self::VolumeSet { level } | Self::BrightnessSet { level }
+                if !(0.0..=1.0).contains(level) =>
+            {
                 Err(invalid(name, "level must be within 0..=1"))
             }
             Self::VolumeStep { delta } if !(-1.0..=1.0).contains(delta) || *delta == 0.0 => {

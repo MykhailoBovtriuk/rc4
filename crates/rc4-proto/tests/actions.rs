@@ -7,6 +7,7 @@ fn valid_cases() -> Vec<(&'static str, Option<Value>)> {
         ("volume.set", Some(json!({"level": 0.5}))),
         ("volume.step", Some(json!({"delta": -0.05}))),
         ("volume.mute", Some(json!({"muted": true}))),
+        ("brightness.set", Some(json!({"level": 0.5}))),
         ("media.playPause", None),
         ("media.next", None),
         ("media.prev", None),
@@ -82,6 +83,9 @@ fn parse_invalid_cases() {
         ("volume.set", Some(json!({"level": "NaN"}))),
         ("volume.step", Some(json!({"delta": 0}))),
         ("volume.step", Some(json!({"delta": 1.5}))),
+        ("brightness.set", Some(json!({"level": -0.1}))),
+        ("brightness.set", Some(json!({"level": 1.5}))),
+        ("brightness.set", None),
         ("pointer.click", Some(json!({"button": "left", "count": 3}))),
         ("pointer.click", Some(json!({"button": "side", "count": 1}))),
         ("pointer.move", Some(json!({"dx": 2000.5, "dy": 0}))),
@@ -108,7 +112,7 @@ fn unknown_action() {
 
 #[test]
 fn all_actions_round_trip() {
-    assert_eq!(ALL_ACTIONS.len(), 38);
+    assert_eq!(ALL_ACTIONS.len(), 39);
     let cases = valid_cases();
     assert_eq!(cases.len(), ALL_ACTIONS.len());
     for (wire, (name, args)) in ALL_ACTIONS.iter().zip(cases) {

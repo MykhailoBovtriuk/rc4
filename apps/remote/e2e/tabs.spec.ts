@@ -54,6 +54,12 @@ test('every tab drives the computer', async ({ page, request }) => {
   await page.mouse.move(box.x + 120, box.y + 90, { steps: 8 });
   await page.mouse.up();
   await expect.poll(() => lastExecuted(request)).toBe('pointer.move');
+  const strip = (await page.getByTestId('trackpad-scroll').boundingBox())!;
+  await page.mouse.move(strip.x + strip.width / 2, strip.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(strip.x + strip.width / 2, strip.y + 140, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => lastExecuted(request)).toBe('pointer.scroll');
 
   await nav.getByRole('button', { name: 'Desktops' }).click();
   await expect(page.getByTestId('desktop-of')).toHaveText('Desktop 1 of 3');
@@ -92,4 +98,47 @@ test('a computer that drops off locks the remote on Control', async ({ page }) =
   await expect(nav.getByRole('button', { name: 'Apps' })).toBeDisabled();
   await expect(page.getByTestId('title')).toHaveText('Control', { timeout: 6000 });
   await expect(page.getByRole('button', { name: /Disconnect from/ })).toBeEnabled();
+});
+
+/** True when nothing on the page can scroll and nothing is cut off at the bottom of a tab. */
+function fits(): boolean {
+  const doc = document.scrollingElement!;
+  if (doc.scrollHeight > doc.clientHeight || doc.scrollWidth > doc.clientWidth) return false;
+  const main = document.querySelector<HTMLElement>('.main')!;
+  return main.scrollHeight <= main.clientHeight + 1;
+}
+
+test('no tab scrolls, even on a short screen in Safari', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 460 });
+  await pair(page, agent);
+  await page.getByRole('button', { name: 'Open remote' }).click();
+  const nav = page.getByRole('navigation');
+  for (const app of ['Spotify', 'Safari', 'Notes']) {
+    await nav.getByRole('button', { name: 'Apps' }).click();
+    await page.getByRole('button', { name: app, exact: true }).click();
+    await expect(page.getByTestId('title')).toHaveText(app);
+    expect(await page.evaluate(fits), app).toBe(true);
+  }
+  for (const tab of ['Apps', 'Trackpad', 'Desktops', 'Control']) {
+    await nav.getByRole('button', { name: tab }).click();
+    expect(await page.evaluate(fits), tab).toBe(true);
+  }
+});
+
+test('apps that do not fit scroll inside their list, and the tabs stay put', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 400 });
+  await pair(page, agent);
+  await page.getByRole('button', { name: 'Open remote' }).click();
+  const nav = page.getByRole('navigation');
+  await nav.getByRole('button', { name: 'Apps' }).click();
+  const navBefore = (await nav.boundingBox())!;
+  const list = page.getByTestId('apps-grid');
+  await expect(page.getByRole('button', { name: 'Notes', exact: true })).not.toBeInViewport({ ratio: 0.99 });
+  const box = (await list.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 20);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect(page.getByRole('button', { name: 'Notes', exact: true })).toBeInViewport({ ratio: 0.99 });
+  expect(await nav.boundingBox()).toEqual(navBefore);
+  expect(await page.evaluate(fits)).toBe(true);
 });

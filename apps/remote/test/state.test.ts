@@ -37,6 +37,14 @@ describe('reduce', () => {
     expect(s.desktop).toEqual({ current: 1, total: 3 });
   });
 
+  it('keeps brightness, and null when the screen cannot be dimmed', () => {
+    expect(initialState.brightness).toBeNull();
+    let s = reduce(initialState, { v: 1, type: 'state', key: 'brightness', value: { level: 0.7 } });
+    expect(s.brightness).toEqual({ level: 0.7 });
+    s = reduce(s, { v: 1, type: 'state', key: 'brightness', value: null });
+    expect(s.brightness).toBeNull();
+  });
+
   it('counts errors so the same error twice shows twice', () => {
     const err: Outgoing = { v: 1, type: 'err', code: 'PERMISSION', id: 3, message: 'x', permission: 'accessibility' };
     const a = reduce(initialState, err);

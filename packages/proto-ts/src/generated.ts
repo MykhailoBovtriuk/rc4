@@ -28,6 +28,12 @@ export type Incoming1 =
           };
         }
       | {
+          action: "brightness.set";
+          args: {
+            level: number;
+          };
+        }
+      | {
           action: "media.playPause";
         }
       | {
@@ -215,6 +221,10 @@ export type StatePush =
       value: VolumeState;
     }
   | {
+      key: "brightness";
+      value: BrightnessState | null;
+    }
+  | {
       key: "nowPlaying";
       value: NowPlaying;
     }
@@ -281,6 +291,9 @@ export interface VolumeState {
   level: number;
   muted: boolean;
 }
+export interface BrightnessState {
+  level: number;
+}
 export interface NowPlaying {
   artUrl?: string | null;
   artist?: string | null;
@@ -328,6 +341,7 @@ export const ACTIONS = [
   "volume.set",
   "volume.step",
   "volume.mute",
+  "brightness.set",
   "media.playPause",
   "media.next",
   "media.prev",

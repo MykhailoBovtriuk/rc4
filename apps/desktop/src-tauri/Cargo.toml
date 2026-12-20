@@ -22,7 +22,9 @@ fake = ["rc4-platform/fake"]
 tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
+arboard = { version = "3.7.0", default-features = false }
 axum = "0.8.9"
+dirs = { version = "7", default-features = false }
 jiff = "1"
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 rc4-agent = { path = "../../../crates/rc4-agent" }
@@ -32,6 +34,7 @@ rc4-proto = { path = "../../../crates/rc4-proto" }
 rc4-server = { path = "../../../crates/rc4-server" }
 # The system TLS, the same as in the updater: no crypto provider to install, no C code to build.
 reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "system-proxy"] }
+rfd = { version = "0.18.0", default-features = false, features = ["common-controls-v6"] }
 semver = { version = "1", features = ["serde"] }
 serde.workspace = true
 serde_json.workspace = true

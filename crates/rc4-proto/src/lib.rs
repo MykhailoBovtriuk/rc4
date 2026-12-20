@@ -14,8 +14,8 @@ pub use error::{ErrorCode, ErrorMsg};
 pub use hello::{Hello, Os};
 pub use language::Language;
 pub use state::{
-    ActiveApp, AppInfo, AppKind, DesktopState, DisplayInfo, NowPlaying, PowerState, StatePush,
-    VolumeState,
+    ActiveApp, AppInfo, AppKind, BrightnessState, DesktopState, DisplayInfo, NowPlaying,
+    PowerState, StatePush, VolumeState,
 };
 pub use theme::Theme;
 

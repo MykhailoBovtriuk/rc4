@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::mem::discriminant;
 use std::sync::Mutex;
 
-use rc4_proto::{Action, ActiveApp, PowerState, StatePush, VolumeState};
+use rc4_proto::{Action, ActiveApp, BrightnessState, PowerState, StatePush, VolumeState};
 use tokio::sync::broadcast;
 
 use crate::{Platform, PlatformError};
@@ -128,6 +128,13 @@ impl Platform for FakePlatform {
         if let Some(v) = volume {
             inner.volume = v.clone();
             let state = StatePush::Volume(v);
+            record(&mut inner.snapshot, state.clone());
+            let _ = self.tx.send(state);
+        }
+        if let Action::BrightnessSet { level } = *action {
+            let state = StatePush::Brightness(Some(BrightnessState {
+                level: level.clamp(0.0, 1.0),
+            }));
             record(&mut inner.snapshot, state.clone());
             let _ = self.tx.send(state);
         }

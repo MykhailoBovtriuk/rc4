@@ -29,6 +29,12 @@ pub enum Action {
     },
     #[serde(rename = "volume.mute")]
     VolumeMute { muted: bool },
+    /// Brightness of the built-in screen.
+    #[serde(rename = "brightness.set")]
+    BrightnessSet {
+        #[schemars(range(min = 0.0, max = 1.0))]
+        level: f64,
+    },
     #[serde(rename = "media.playPause")]
     MediaPlayPause,
     #[serde(rename = "media.next")]
@@ -134,6 +140,7 @@ pub const ALL_ACTIONS: &[&str] = &[
     "volume.set",
     "volume.step",
     "volume.mute",
+    "brightness.set",
     "media.playPause",
     "media.next",
     "media.prev",
@@ -177,6 +184,7 @@ impl Action {
             Self::VolumeSet { .. } => "volume.set",
             Self::VolumeStep { .. } => "volume.step",
             Self::VolumeMute { .. } => "volume.mute",
+            Self::BrightnessSet { .. } => "brightness.set",
             Self::MediaPlayPause => "media.playPause",
             Self::MediaNext => "media.next",
             Self::MediaPrev => "media.prev",
