@@ -9,6 +9,7 @@ pub mod appearance;
 mod apps;
 mod audio;
 mod ax;
+mod brightness;
 pub mod chords;
 mod events;
 mod ffi;

@@ -8,6 +8,9 @@ use crate::theme::Theme;
 #[serde(tag = "key", content = "value", rename_all = "camelCase")]
 pub enum StatePush {
     Volume(VolumeState),
+    /// `null` where the built-in screen's brightness cannot be read or set
+    /// (no built-in screen, lid closed, or the OS gives no access).
+    Brightness(Option<BrightnessState>),
     NowPlaying(NowPlaying),
     Apps(Vec<AppInfo>),
     ActiveApp(ActiveApp),
@@ -24,6 +27,13 @@ pub struct VolumeState {
     #[schemars(range(min = 0.0, max = 1.0))]
     pub level: f64,
     pub muted: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct BrightnessState {
+    #[schemars(range(min = 0.0, max = 1.0))]
+    pub level: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

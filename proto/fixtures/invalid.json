@@ -12,6 +12,19 @@
       }
     }
   },
+  "brightness-set-above-one": {
+    "code": "INVALID_ARGS",
+    "schemaRejects": true,
+    "message": {
+      "v": 1,
+      "type": "cmd",
+      "id": 1,
+      "action": "brightness.set",
+      "args": {
+        "level": 1.5
+      }
+    }
+  },
   "cmd-missing-id": {
     "code": "INVALID_ARGS",
     "schemaRejects": false,

@@ -2,6 +2,7 @@ import type {
   ActionName,
   ActiveApp,
   AppInfo,
+  BrightnessState,
   DesktopState,
   ErrorCode,
   NowPlaying,
@@ -16,6 +17,8 @@ export interface RemoteState {
   os: Os | null;
   hostName: string | null;
   volume: VolumeState | null;
+  /** Built-in screen; null where it cannot be dimmed from here. */
+  brightness: BrightnessState | null;
   nowPlaying: NowPlaying | null;
   apps: AppInfo[];
   activeApp: ActiveApp | null;
@@ -29,6 +32,7 @@ export const initialState: RemoteState = {
   os: null,
   hostName: null,
   volume: null,
+  brightness: null,
   nowPlaying: null,
   apps: [],
   activeApp: null,

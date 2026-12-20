@@ -169,7 +169,10 @@ fn fake_platform() -> PlatformParts {
 /// Lets every remote screen be clicked through, and covered by the browser tests, without a real computer.
 #[cfg(feature = "fake")]
 fn seed_demo_state(fake: &rc4_platform::fake::FakePlatform) {
-    use rc4_proto::{ActiveApp, AppInfo, AppKind, DesktopState, NowPlaying, PowerState, StatePush};
+    use rc4_proto::{
+        ActiveApp, AppInfo, AppKind, BrightnessState, DesktopState, NowPlaying, PowerState,
+        StatePush,
+    };
     let app = |app_id: &str, name: &str, kind: AppKind, active: bool| AppInfo {
         app_id: app_id.into(),
         name: name.into(),
@@ -189,6 +192,7 @@ fn seed_demo_state(fake: &rc4_platform::fake::FakePlatform) {
         kind: AppKind::Player,
         actions: None,
     }));
+    fake.push(StatePush::Brightness(Some(BrightnessState { level: 0.7 })));
     fake.push(StatePush::NowPlaying(NowPlaying {
         title: Some("Demo track".into()),
         artist: Some("rc4".into()),

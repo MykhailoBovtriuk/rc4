@@ -4,6 +4,7 @@ import type { Ctx } from '../../shared/ui/common.tsx';
 import * as I from '../../shared/ui/icons.tsx';
 import { Dialog } from '../../shared/ui/Dialog.tsx';
 import { VolumeCard } from '../../shared/ui/Volume.tsx';
+import { BrightnessCard } from './Brightness.tsx';
 import { PowerRows, type Run } from './PowerRows.tsx';
 
 function SleepDialog({ can, run, close }: { can: Ctx['can']; run: Run; close: () => void }) {
@@ -53,14 +54,17 @@ export function ControlTab(props: {
   return (
     <div class="main">
       <VolumeCard ctx={ctx} />
+      <BrightnessCard ctx={ctx} />
       <PowerRows can={can} run={run} onSleep={() => setAsk('sleep')} />
-      <button type="button" class="small-btn" data-keep onClick={props.onToggleLogs}>
-        {props.logsOpen ? t('hideLogs') : t('showLogs')}
-      </button>
-      <button type="button" class="link-btn" data-keep onClick={() => setAsk('forget')}>
-        <I.Leave size={20} />
-        {t('disconnect', { name })}
-      </button>
+      <div class="control-foot">
+        <button type="button" class="small-btn" data-keep onClick={props.onToggleLogs}>
+          {props.logsOpen ? t('hideLogs') : t('showLogs')}
+        </button>
+        <button type="button" class="link-btn" data-keep onClick={() => setAsk('forget')}>
+          <I.Leave size={20} />
+          <span>{t('disconnect', { name })}</span>
+        </button>
+      </div>
       {ask === 'sleep' && <SleepDialog can={can} run={run} close={() => setAsk(null)} />}
       {ask === 'forget' && (
         <Dialog

@@ -7,6 +7,8 @@ import { setLocale } from './lib/i18n/index.ts';
 import { eventLog } from './lib/log.ts';
 import { parseHash } from './lib/pairing/parseHash.ts';
 import { remoteStore } from './state.ts';
+import { lockPageScroll } from './lib/scrollLock.ts';
+import { measureLayout } from './lib/layoutProbe.ts';
 import { loadIdentity } from './lib/storage/identity.ts';
 import { applyTheme } from './lib/theme.ts';
 import { createConnection } from './lib/transport/connection.ts';
@@ -18,6 +20,22 @@ eventLog.add('info', `browser ${navigator.userAgent}`);
 eventLog.add('info', `secure context ${String(window.isSecureContext)}`);
 window.addEventListener('error', (e) => eventLog.add('error', `${e.message} @ ${e.filename}:${e.lineno}`));
 window.addEventListener('unhandledrejection', (e) => eventLog.add('error', `unhandled: ${String(e.reason)}`));
+
+// The remote never scrolls or zooms, also in Safari, which pans pages despite overflow: hidden.
+lockPageScroll(document);
+let lastProbe = 0;
+const probeLayout = () => {
+  if (Date.now() - lastProbe < 1000) return;
+  lastProbe = Date.now();
+  eventLog.add('info', measureLayout());
+};
+window.addEventListener('scroll', () => {
+  if (!window.scrollX && !window.scrollY) return;
+  probeLayout();
+  window.scrollTo(0, 0);
+});
+window.visualViewport?.addEventListener('resize', () => setTimeout(probeLayout, 300));
+setTimeout(probeLayout, 2000);
 
 // iOS opens a scanned URL that differs only in the hash inside the existing tab, without reloading.
 window.addEventListener('hashchange', () => {

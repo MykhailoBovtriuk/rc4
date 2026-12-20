@@ -38,9 +38,9 @@ describe('invalid fixtures', () => {
 });
 
 describe('actions', () => {
-  it('lists all 38 actions', () => {
-    expect(ACTIONS).toHaveLength(38);
-    expect(new Set(ACTIONS).size).toBe(38);
+  it('lists all 39 actions', () => {
+    expect(ACTIONS).toHaveLength(39);
+    expect(new Set(ACTIONS).size).toBe(39);
   });
 
   it('has a valid fixture per action', () => {

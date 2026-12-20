@@ -1,20 +1,22 @@
 use std::mem::discriminant;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::Duration;
 
 use rc4_platform::{Platform, PlatformError};
-use rc4_proto::{ALL_ACTIONS, Action, StatePush};
+use rc4_proto::{ALL_ACTIONS, Action, BrightnessState, StatePush};
 use tokio::sync::broadcast;
 
 use crate::apps::{self, Apps};
+use crate::brightness_scale::{from_percent, to_percent};
 use crate::chords::{self, vk};
 use crate::desktops::steps_to;
 use crate::input::{self, Pointer};
 use crate::win::{com_init, make_dpi_aware};
-use crate::{audio, media, system};
+use crate::{audio, brightness, media, system};
 
 const TICK: Duration = Duration::from_millis(500);
+const FIRST_TICK_WAIT: Duration = Duration::from_secs(5);
 const NOW_PLAYING_EVERY: u32 = 2;
 const DESKTOP_STEP_PAUSE: Duration = Duration::from_millis(60);
 
@@ -62,8 +64,13 @@ impl Shared {
         }
     }
 
+    fn refresh_brightness(&self) {
+        self.publish(StatePush::Brightness(brightness::get()), false);
+    }
+
     fn tick(&self, n: u32) {
         self.refresh_volume();
+        self.refresh_brightness();
         if let Some(active) = self.apps.frontmost() {
             self.publish(StatePush::ActiveApp(active), false);
         }
@@ -87,28 +94,37 @@ pub struct WindowsPlatform {
 
 impl WindowsPlatform {
     /// Starts the watcher thread; it lives as long as the process.
+    ///
+    /// Touches no COM on the calling thread: the desktop app calls this on its UI thread, which
+    /// the window library needs as a single-threaded apartment. Every COM call runs on the
+    /// watcher thread or on the thread of the action that needs it.
     pub fn new() -> Self {
         make_dpi_aware();
-        com_init();
         let shared = Arc::new(Shared {
             tx: broadcast::channel(64).0,
             snapshot: Mutex::new(Vec::new()),
             apps: Apps::default(),
         });
-        shared.tick(0);
+        let (first_tick_done, first_tick) = mpsc::channel();
         let watcher = Arc::downgrade(&shared);
         thread::Builder::new()
             .name("rc4-windows-watcher".into())
             .spawn(move || {
                 com_init();
-                let mut n = 1u32;
+                let mut n = 0u32;
                 while let Some(shared) = watcher.upgrade() {
-                    thread::sleep(TICK);
                     shared.tick(n);
+                    if n == 0 {
+                        let _ = first_tick_done.send(());
+                    }
+                    drop(shared);
+                    thread::sleep(TICK);
                     n = n.wrapping_add(1);
                 }
             })
             .expect("spawn watcher thread");
+        // The first snapshot is ready before anyone asks for it, as when it ran here.
+        let _ = first_tick.recv_timeout(FIRST_TICK_WAIT);
         Self {
             capabilities: capabilities(system::desktops().total.is_some()),
             shared,
@@ -139,6 +155,16 @@ impl WindowsPlatform {
 
     fn execute_other(&self, action: &Action) -> Result<(), PlatformError> {
         match *action {
+            Action::BrightnessSet { level } => {
+                brightness::set(level)?;
+                // WMI may still report the old value for a moment; the next tick reads the real one.
+                let level = from_percent(to_percent(level));
+                self.shared.publish(
+                    StatePush::Brightness(Some(BrightnessState { level })),
+                    false,
+                );
+                Ok(())
+            }
             Action::MediaPlayPause => input::media_key(vk::MEDIA_PLAY_PAUSE),
             Action::MediaNext => input::media_key(vk::MEDIA_NEXT),
             Action::MediaPrev => input::media_key(vk::MEDIA_PREV),

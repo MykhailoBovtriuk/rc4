@@ -67,6 +67,20 @@
       ],
       "type": "string"
     },
+    "BrightnessState": {
+      "properties": {
+        "level": {
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "level"
+      ],
+      "type": "object"
+    },
     "Button": {
       "enum": [
         "left",
@@ -267,6 +281,34 @@
                   },
                   "required": [
                     "muted"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "action",
+                "args"
+              ],
+              "type": "object"
+            },
+            {
+              "description": "Brightness of the built-in screen.",
+              "properties": {
+                "action": {
+                  "const": "brightness.set",
+                  "type": "string"
+                },
+                "args": {
+                  "properties": {
+                    "level": {
+                      "format": "double",
+                      "maximum": 1.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "level"
                   ],
                   "type": "object"
                 }
@@ -1085,6 +1127,30 @@
             },
             "value": {
               "$ref": "#/$defs/VolumeState"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "`null` where the built-in screen's brightness cannot be read or set\n(no built-in screen, lid closed, or the OS gives no access).",
+          "properties": {
+            "key": {
+              "const": "brightness",
+              "type": "string"
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/BrightnessState"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [

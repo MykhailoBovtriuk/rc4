@@ -1,3 +1,4 @@
+pub mod brightness_scale;
 pub mod chords;
 pub mod desktops;
 pub mod icon;
@@ -9,6 +10,8 @@ pub mod appearance;
 mod apps;
 #[cfg(windows)]
 mod audio;
+#[cfg(windows)]
+mod brightness;
 #[cfg(windows)]
 mod input;
 #[cfg(windows)]

@@ -21,7 +21,8 @@
     "category": "Utility",
     "shortDescription": "Control this computer from a phone",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "macOS": { "minimumSystemVersion": "13.0" }
+    "macOS": { "minimumSystemVersion": "13.0" },
+    "windows": { "webviewInstallMode": { "type": "embedBootstrapper", "silent": true } }
   },
   "plugins": {
     "updater": { "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE0Njg5NEI3NkM3QzM3MTkKUldRWk4zeHN0NVJvcEZuWFdzYUFrTzhnQ2tzWmJIdWRsalkrWFIxSWFWR29qUWExUVBGcit0VG8K", "endpoints": [], "requireSignedVersion": true }

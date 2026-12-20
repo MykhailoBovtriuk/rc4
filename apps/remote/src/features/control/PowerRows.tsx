@@ -20,7 +20,7 @@ function Row(props: { icon: ComponentChildren; title: string; sub: string; keep?
 
 export function PowerRows({ can, run, onSleep }: { can: Ctx['can']; run: Run; onSleep: () => void }) {
   return (
-    <>
+    <div class="power">
       {can('power.wake') && (
         <Row
           icon={<I.Sun size={24} />}
@@ -43,6 +43,6 @@ export function PowerRows({ can, run, onSleep }: { can: Ctx['can']; run: Run; on
         <Row icon={<I.Lock size={24} />} title={t('lock')} sub={t('lockSub')} onClick={() => run('power.lock', 'toastLocked')} />
       )}
       {can('power.sleep') && <Row icon={<I.Moon size={24} />} title={t('sleep')} sub={t('sleepSub')} onClick={onSleep} />}
-    </>
+    </div>
   );
 }

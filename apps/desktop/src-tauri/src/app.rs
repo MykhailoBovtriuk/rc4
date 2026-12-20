@@ -57,8 +57,13 @@ fn open_window(app: &AppHandle, label: &str, url: &str, title: &str, width: f64)
         .center()
         .focused(true)
         .build();
-    if let Ok(w) = built {
-        let _ = w.set_focus();
+    match built {
+        Ok(w) => {
+            let _ = w.set_focus();
+        }
+        // Without the web view (WebView2 on Windows) no window can open, and the person would
+        // see nothing at all.
+        Err(e) => crate::crash::fail("could not open a window", &e),
     }
     #[cfg(target_os = "macos")]
     let _ = app.show();

@@ -1,5 +1,6 @@
 #![allow(clippy::unwrap_used)]
 
+use rc4_platform_windows::brightness_scale::{from_percent, to_percent};
 use rc4_platform_windows::chords::{self, ALT, CTRL, Chord, SHIFT, WIN, vk};
 use rc4_platform_windows::desktops::{desktop_state, steps_to};
 use rc4_platform_windows::icon::bgra_to_png;
@@ -132,4 +133,15 @@ fn icons_without_alpha_become_opaque() {
 #[test]
 fn wrong_pixel_count_is_rejected() {
     assert!(bgra_to_png(2, 2, &[0; 4]).is_none());
+}
+
+#[test]
+fn brightness_percent_round_trips() {
+    assert_eq!(to_percent(0.0), 0);
+    assert_eq!(to_percent(0.555), 56);
+    assert_eq!(to_percent(1.0), 100);
+    assert_eq!(to_percent(-0.2), 0);
+    assert_eq!(to_percent(1.7), 100);
+    assert!((from_percent(56) - 0.56).abs() < f64::EPSILON);
+    assert!((from_percent(250) - 1.0).abs() < f64::EPSILON);
 }

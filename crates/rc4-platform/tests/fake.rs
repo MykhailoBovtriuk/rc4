@@ -2,7 +2,8 @@
 use rc4_platform::fake::FakePlatform;
 use rc4_platform::{Platform, PlatformError, to_error_code};
 use rc4_proto::{
-    Action, ActiveApp, AppInfo, AppKind, ErrorCode, PowerState, StatePush, VolumeState,
+    Action, ActiveApp, AppInfo, AppKind, BrightnessState, ErrorCode, PowerState, StatePush,
+    VolumeState,
 };
 
 fn volume(p: &FakePlatform) -> VolumeState {
@@ -61,6 +62,19 @@ fn volume_is_clamped() {
     assert_eq!(volume(&p).level, 0.0);
     p.execute(&Action::VolumeMute { muted: true }).unwrap();
     assert!(volume(&p).muted);
+}
+
+#[tokio::test]
+async fn brightness_set_pushes_the_new_level() {
+    let p = FakePlatform::new(vec![]);
+    let mut rx = p.subscribe();
+    p.execute(&Action::BrightnessSet { level: 0.6 }).unwrap();
+    let pushed = rx.recv().await.unwrap();
+    assert_eq!(
+        pushed,
+        StatePush::Brightness(Some(BrightnessState { level: 0.6 }))
+    );
+    assert!(p.snapshot().contains(&pushed));
 }
 
 #[tokio::test]

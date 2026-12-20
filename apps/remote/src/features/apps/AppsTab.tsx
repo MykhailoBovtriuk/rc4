@@ -46,15 +46,12 @@ export function AppsTab({ ctx, onOpened }: { ctx: Ctx; onOpened: () => void }) {
       <div class="row-between">
         <h2 style={{ fontSize: '15px', fontWeight: 600 }}>{t('running', { count: s.apps.length })}</h2>
       </div>
-      {s.apps.length === 0 ? (
-        <p class="hint">{t('noApps')}</p>
-      ) : (
-        <div class="grid3">
-          {s.apps.map((app) => (
-            <AppTile key={app.appId} ctx={ctx} app={app} hold={hold} onOpened={onOpened} />
-          ))}
-        </div>
-      )}
+      <div class="apps-grid" data-testid="apps-grid">
+        {s.apps.length === 0 && <p class="hint">{t('noApps')}</p>}
+        {s.apps.map((app) => (
+          <AppTile key={app.appId} ctx={ctx} app={app} hold={hold} onOpened={onOpened} />
+        ))}
+      </div>
       <p class="hint">{t('appsHint')}</p>
       {quitting && (
         <Dialog

@@ -11,7 +11,7 @@ use crate::chords::{self, Chord};
 use crate::events::{self, MediaKey, Pointer};
 use crate::hotkeys::{self, SpaceHotkeys};
 use crate::kind::{MUSIC, SPOTIFY};
-use crate::{apps, audio, nowplaying, system, window};
+use crate::{apps, audio, brightness, nowplaying, system, window};
 
 const TICK: Duration = Duration::from_millis(500);
 const NOW_PLAYING_EVERY: u32 = 4;
@@ -71,6 +71,10 @@ impl Shared {
         }
     }
 
+    fn refresh_brightness(&self) {
+        self.publish(StatePush::Brightness(brightness::get()), false);
+    }
+
     fn refresh_apps(&self, force: bool) {
         let list = apps::list();
         let players: Vec<String> = list
@@ -98,6 +102,7 @@ impl Shared {
 
     fn tick(&self, n: u32) {
         self.refresh_volume();
+        self.refresh_brightness();
         if let Some(active) = apps::frontmost() {
             self.publish(StatePush::ActiveApp(active), false);
         }
@@ -162,6 +167,12 @@ impl MacPlatform {
         events::request_accessibility_prompt()
     }
 
+    fn set_brightness(&self, level: f64) -> Result<(), PlatformError> {
+        brightness::set(level)?;
+        self.shared.refresh_brightness();
+        Ok(())
+    }
+
     fn volume_changed(&self) -> Result<(), PlatformError> {
         self.shared.publish(StatePush::Volume(audio::get()?), false);
         Ok(())
@@ -189,14 +200,14 @@ impl Platform for MacPlatform {
                 self.volume_changed()
             }
             Action::VolumeStep { delta } => {
-                let now = audio::get()?;
-                audio::set_level(now.level + delta)?;
+                audio::set_level(audio::get()?.level + delta)?;
                 self.volume_changed()
             }
             Action::VolumeMute { muted } => {
                 audio::set_muted(muted)?;
                 self.volume_changed()
             }
+            Action::BrightnessSet { level } => self.set_brightness(level),
             Action::MediaPlayPause => events::post_media_key(MediaKey::PlayPause),
             Action::MediaNext => events::post_media_key(MediaKey::Next),
             Action::MediaPrev => events::post_media_key(MediaKey::Previous),
