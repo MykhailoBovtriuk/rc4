@@ -29,6 +29,9 @@ export function Onboarding({ api }: { api: Api }) {
             <span>{labels[id]}</span>
           </div>
         ))}
+        <button class="btn to-settings" onClick={() => void api.openSettings()}>
+          {t.openAppSettings}
+        </button>
       </nav>
       <main class="main">
         {step === 'access' && <Access s={s} t={t} api={api} onNext={() => setStep('phone')} refresh={refresh} />}

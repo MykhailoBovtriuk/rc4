@@ -146,3 +146,16 @@ latest().then((found) => {
   release = found;
   render();
 });
+
+// Copies the install command; the button says so for a moment.
+document.getElementById('copy-install')?.addEventListener('click', async (e) => {
+  const button = e.currentTarget;
+  const text = document.getElementById('install-cmd')?.textContent ?? '';
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = t('Copied');
+  } catch {
+    button.textContent = t('Select and copy');
+  }
+  setTimeout(() => (button.textContent = t('Copy')), 2000);
+});

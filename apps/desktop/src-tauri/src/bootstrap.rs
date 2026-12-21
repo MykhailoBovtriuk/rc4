@@ -103,6 +103,10 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         connected: Mutex::new(HashMap::default()),
         mdns: Mutex::new(None),
         update: Mutex::new(None),
+        updated_to: Mutex::default(),
+        update_notes: Mutex::default(),
+        update_progress: Mutex::default(),
+        update_memory,
         update_wake: tokio::sync::Notify::new(),
     });
     let cfg = AgentConfig {
@@ -138,8 +142,10 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     } else {
         app::set_dock(app, settings.show_in_dock);
     }
+    update::greet(app);
+    tauri::async_runtime::spawn(crate::access::watch(app.clone()));
     // Last, so that it sees the first-run window and never restarts under it.
-    tauri::async_runtime::spawn(update::run(app.clone(), update_memory));
+    tauri::async_runtime::spawn(update::run(app.clone()));
     Ok(())
 }
 

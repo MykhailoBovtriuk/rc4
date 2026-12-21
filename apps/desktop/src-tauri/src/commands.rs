@@ -11,7 +11,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
 use crate::settings::Settings;
 use crate::state::{Ask, CHANGED, Shared, get, set, with};
-use crate::{app, bootstrap, theme, tray_menu};
+use crate::{app, bootstrap, theme, tray_menu, update};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,10 +36,23 @@ pub struct Perms {
     screen: bool,
 }
 
+/// A newer version and how far its update got.
+#[derive(Serialize)]
+pub struct UpdateView {
+    version: String,
+    notes: Vec<String>,
+    #[serde(flatten)]
+    progress: update::Progress,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     lang: &'static str,
+    version: String,
+    /// This build is an update rc4 just installed.
+    updated_to: Option<String>,
+    update: Option<UpdateView>,
     os: &'static str,
     address: String,
     pair: Option<Pair>,
@@ -87,7 +100,11 @@ fn perms() -> Perms {
 }
 
 #[tauri::command]
-pub fn status(with_pair: bool, shared: State<'_, Shared>) -> Result<Status, String> {
+pub fn status(
+    with_pair: bool,
+    app: AppHandle,
+    shared: State<'_, Shared>,
+) -> Result<Status, String> {
     let agent = shared.agent()?;
     let connected = get(&shared.connected);
     let pair = with_pair.then(|| {
@@ -100,6 +117,13 @@ pub fn status(with_pair: bool, shared: State<'_, Shared>) -> Result<Status, Stri
     });
     Ok(Status {
         lang: shared.locale().lang,
+        version: app.package_info().version.to_string(),
+        updated_to: get(&shared.updated_to).map(|v| v.to_string()),
+        update: get(&shared.update).map(|v| UpdateView {
+            version: v.to_string(),
+            notes: get(&shared.update_notes),
+            progress: get(&shared.update_progress),
+        }),
         os: if cfg!(windows) { "windows" } else { "macos" },
         address: bootstrap::address(&shared, agent),
         pair,
@@ -202,6 +226,60 @@ pub fn set_settings(
 #[tauri::command]
 pub fn pair_phone(app: AppHandle) {
     app::show_onboarding(&app, true);
+}
+
+/// From the first-run window, without going up to the menu bar.
+#[tauri::command]
+pub fn open_settings(app: AppHandle) {
+    app::show_settings(&app);
+}
+
+/// The access window closes itself once the permission is there.
+#[tauri::command]
+pub fn close_window(window: WebviewWindow) {
+    let _ = window.close();
+}
+
+#[tauri::command]
+pub fn install_update(app: AppHandle) {
+    tauri::async_runtime::spawn(update::install_now(app));
+}
+
+/// The version found, or `None` when this one is the latest.
+#[tauri::command]
+pub async fn check_updates(app: AppHandle) -> Result<Option<String>, String> {
+    update::check_now(&app)
+        .await
+        .map(|v| v.map(|v| v.to_string()))
+}
+
+#[tauri::command]
+pub fn skip_update(app: AppHandle) {
+    update::skip(&app);
+}
+
+#[tauri::command]
+pub fn open_release_page(app: AppHandle) {
+    update::open_page(&app);
+}
+
+/// Every command the windows may call.
+pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        status,
+        new_code,
+        open_permission,
+        hide_window,
+        revoke,
+        set_settings,
+        pair_phone,
+        open_settings,
+        close_window,
+        install_update,
+        skip_update,
+        check_updates,
+        open_release_page,
+    ]
 }
 
 fn changed(app: &AppHandle) {

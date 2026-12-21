@@ -107,4 +107,11 @@ export default {
     'De eerste versie is er nog niet. Tot die tijd opent deze knop de pagina met versies.',
   'Version {version}, straight from GitHub.': 'Versie {version}, rechtstreeks van GitHub.',
   'Version {version}.': 'Versie {version}.',
+  'Or in Terminal, without the «Open Anyway» step': 'Of in Terminal, zonder de stap «Open Anyway»',
+  'Copy': 'Kopiëren',
+  'Copied': 'Gekopieerd',
+  'Select and copy': 'Selecteer en kopieer',
+  'Open Privacy & Security': 'Open Privacy en beveiliging',
+  'Open Anyway is at the bottom': 'Open Anyway staat onderaan',
+  'The Terminal command above installs rc4 without this step: Terminal downloads are not marked as coming from the internet.': 'De Terminal-opdracht hierboven installeert rc4 zonder deze stap: wat Terminal downloadt, wordt niet gemarkeerd als afkomstig van internet.',
 };

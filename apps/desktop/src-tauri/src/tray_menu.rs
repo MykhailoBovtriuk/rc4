@@ -107,7 +107,7 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<TrayIcon> {
                 refresh_tray(app);
                 let _ = tauri::Emitter::emit(app, crate::state::CHANGED, ());
             }
-            "update" => crate::update::open_page(app),
+            "update" => crate::app::show_update(app),
             "pair" => show_onboarding(app, true),
             "settings" => show_settings(app),
             "quit" => app.exit(0),

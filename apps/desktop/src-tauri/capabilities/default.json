@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The first-run and settings windows listen for agent changes.",
-  "windows": ["main", "settings"],
+  "description": "The first-run, settings and access windows listen for agent changes.",
+  "windows": ["main", "settings", "access"],
   "permissions": ["core:event:default"]
 }

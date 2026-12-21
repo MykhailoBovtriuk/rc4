@@ -14,8 +14,20 @@ export type Settings = {
 export type Switch = Exclude<keyof Settings, 'language' | 'theme'>;
 export type Device = { key: string; name: string; connected: boolean; lastSeenMs: number };
 export type Pair = { url: string; qrSvg: string; expiresAtMs: number };
+/** A newer version and how far its update got. */
+export type Update = { version: string; notes: string[] } & (
+  | { phase: 'idle' }
+  | { phase: 'downloading'; done: number; total: number | null }
+  | { phase: 'installing' }
+  | { phase: 'failed' }
+);
 export type Status = {
   lang: string;
+  /** This build's version. */
+  version: string;
+  /** Set when this build is an update rc4 just installed. */
+  updatedTo: string | null;
+  update: Update | null;
   os: Os;
   address: string;
   pair: Pair | null;
@@ -36,6 +48,13 @@ export type Api = {
   revoke(key: string): Promise<void>;
   setSettings(settings: Settings): Promise<void>;
   pairPhone(): Promise<void>;
+  openSettings(): Promise<void>;
+  closeWindow(): Promise<void>;
+  installUpdate(): Promise<void>;
+  skipUpdate(): Promise<void>;
+  /** The version found, or null when this one is the latest. */
+  checkUpdates(): Promise<string | null>;
+  openReleasePage(): Promise<void>;
   onChanged(cb: () => void): void;
 };
 
@@ -54,6 +73,12 @@ export async function connect(): Promise<Api> {
     revoke: (key) => invoke('revoke', { key }),
     setSettings: (settings) => invoke('set_settings', { settings }),
     pairPhone: () => invoke('pair_phone'),
+    openSettings: () => invoke('open_settings'),
+    closeWindow: () => invoke('close_window'),
+    installUpdate: () => invoke('install_update'),
+    skipUpdate: () => invoke('skip_update'),
+    checkUpdates: () => invoke<string | null>('check_updates'),
+    openReleasePage: () => invoke('open_release_page'),
     onChanged: (cb) => void listen('rc4://changed', cb),
   };
 }

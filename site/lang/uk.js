@@ -107,4 +107,11 @@ export default {
     'Перша версія ще не вийшла. Поки що ця кнопка відкриває сторінку версій.',
   'Version {version}, straight from GitHub.': 'Версія {version}, просто з GitHub.',
   'Version {version}.': 'Версія {version}.',
+  'Or in Terminal, without the «Open Anyway» step': 'Або в Terminal, без кроку «Open Anyway»',
+  'Copy': 'Копіювати',
+  'Copied': 'Скопійовано',
+  'Select and copy': 'Виділіть і скопіюйте',
+  'Open Privacy & Security': 'Відкрити «Приватність і безпека»',
+  'Open Anyway is at the bottom': 'Open Anyway унизу',
+  'The Terminal command above installs rc4 without this step: Terminal downloads are not marked as coming from the internet.': 'Команда в Terminal вище встановлює rc4 без цього кроку: те, що качає Terminal, не позначається як завантажене з інтернету.',
 };
