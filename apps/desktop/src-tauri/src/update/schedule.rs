@@ -44,6 +44,10 @@ impl Clock {
 pub struct Memory {
     pub notified: Option<Version>,
     pub attempted: Option<Version>,
+    /// «Skip this version»: never offered again; a newer one is.
+    pub skipped: Option<Version>,
+    /// The installed update already said «Updated to X».
+    pub greeted: Option<Version>,
 }
 
 impl Memory {
@@ -58,6 +62,25 @@ impl Memory {
     pub fn save(&self, path: &Path) -> io::Result<()> {
         std::fs::write(path, serde_json::to_vec_pretty(self)?)
     }
+}
+
+/// This build is the update rc4 installed itself, and nobody was told yet.
+pub fn just_updated(memory: &Memory, current: &Version) -> bool {
+    memory.attempted.as_ref() == Some(current) && memory.greeted.as_ref() != Some(current)
+}
+
+/// «Check for updates» by hand: the person wants to see the skipped version again.
+pub fn unskip(memory: &mut Memory, found: &Version) -> bool {
+    let was = memory.skipped.as_ref() == Some(found);
+    if was {
+        memory.skipped = None;
+    }
+    was
+}
+
+/// What a check found, minus the version the person chose to skip.
+pub fn offered(found: Option<Version>, memory: &Memory) -> Option<Version> {
+    found.filter(|v| memory.skipped.as_ref() != Some(v))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -178,6 +201,48 @@ mod tests {
     }
 
     #[test]
+    fn a_skipped_version_is_not_offered_but_the_next_one_is() {
+        let m = Memory {
+            skipped: Some(v("0.2.0")),
+            ..Memory::default()
+        };
+        assert_eq!(offered(Some(v("0.2.0")), &m), None);
+        assert_eq!(offered(Some(v("0.2.1")), &m), Some(v("0.2.1")));
+        assert_eq!(
+            offered(Some(v("0.2.0")), &Memory::default()),
+            Some(v("0.2.0"))
+        );
+        assert_eq!(offered(None, &m), None);
+    }
+
+    #[test]
+    fn an_installed_update_is_greeted_once() {
+        let mut m = Memory {
+            attempted: Some(v("0.2.0")),
+            ..Memory::default()
+        };
+        assert!(!just_updated(&m, &v("0.1.0")), "the install did not happen");
+        assert!(just_updated(&m, &v("0.2.0")));
+        m.greeted = Some(v("0.2.0"));
+        assert!(!just_updated(&m, &v("0.2.0")));
+    }
+
+    #[test]
+    fn checking_by_hand_brings_a_skipped_version_back() {
+        let mut m = Memory {
+            skipped: Some(v("0.2.0")),
+            ..Memory::default()
+        };
+        assert!(
+            !unskip(&mut m, &v("0.1.9")),
+            "another version keeps the skip"
+        );
+        assert_eq!(m.skipped, Some(v("0.2.0")));
+        assert!(unskip(&mut m, &v("0.2.0")));
+        assert_eq!(m.skipped, None);
+    }
+
+    #[test]
     fn memory_round_trips_and_survives_damage() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("update.json");
@@ -185,6 +250,8 @@ mod tests {
         let m = Memory {
             notified: Some(v("0.2.0-beta.1")),
             attempted: None,
+            skipped: Some(v("0.1.9")),
+            greeted: None,
         };
         m.save(&path).unwrap();
         assert_eq!(Memory::load(&path), m);

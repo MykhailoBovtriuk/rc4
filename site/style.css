@@ -108,6 +108,12 @@ h3 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.01em; }
 .file.yours { background: var(--accent); color: var(--on-accent); }
 .file.yours span { color: inherit; }
 
+.systems > div { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.term-title { margin-top: 0.75rem; color: var(--muted); font-size: 0.9rem; }
+.term { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.5rem 0.5rem 1rem; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); }
+.term code { flex: 1; min-width: 0; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; font-family: ui-monospace, Menlo, monospace; font-size: 0.82rem; color: var(--text); }
+.term button { flex-shrink: 0; min-height: 36px; padding: 0 0.9rem; border-radius: 9px; border: none; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
+.settings-link { max-width: 34rem; }
 .help { margin-top: 5.5rem; max-width: 46rem; }
 .help h2 { margin-bottom: 1.25rem; font-size: 1.6rem; }
 .help details { border-top: 1px solid var(--line); }

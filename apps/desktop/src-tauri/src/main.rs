@@ -2,6 +2,7 @@
 // Without it a release build on Windows opens a console window next to the tray icon.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod access;
 mod app;
 mod bootstrap;
 mod commands;
@@ -35,15 +36,7 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![
-            commands::status,
-            commands::new_code,
-            commands::open_permission,
-            commands::hide_window,
-            commands::revoke,
-            commands::set_settings,
-            commands::pair_phone,
-        ])
+        .invoke_handler(commands::handler())
         .setup(|app| {
             // Tauri would turn the error into a panic on the event loop; this says what failed.
             if let Err(e) = bootstrap::setup(app.handle()) {

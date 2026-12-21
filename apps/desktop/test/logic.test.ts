@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { deviceMeta, generalSwitches, initialStep, lastSeen, nextStep, osGuess, stepsFor } from '../src/logic.ts';
+import { deviceMeta, generalSwitches, updateSummary, updateSwitches, initialSection, initialStep, lastSeen, nextStep, osGuess, percent, stepsFor } from '../src/logic.ts';
 import type { Status } from '../src/api.ts';
 import { tableFor } from '../src/i18n.ts';
 
 const base: Status = {
   lang: 'en',
+  version: '0.0.3',
+  updatedTo: null,
+  update: null,
   os: 'macos',
   address: 'rc4-desk.local:47800',
   pair: null,
@@ -83,10 +86,42 @@ describe('devices', () => {
 
 describe('general switches', () => {
   it('offers beta versions only under automatic updates', () => {
-    expect(generalSwitches('macos', base.settings)).toEqual(['autostart', 'showInDock', 'notifyOnConnect', 'naturalScroll', 'autoUpdate']);
-    expect(generalSwitches('macos', { ...base.settings, autoUpdate: true }).at(-1)).toBe('betaUpdates');
+    expect(generalSwitches('macos')).toEqual(['autostart', 'showInDock', 'notifyOnConnect', 'naturalScroll']);
   });
   it('has no Dock switch on Windows', () => {
-    expect(generalSwitches('windows', base.settings)).not.toContain('showInDock');
+    expect(generalSwitches('windows')).not.toContain('showInDock');
+  });
+});
+
+describe('update progress', () => {
+  it('is a whole percent of the announced size', () => {
+    expect(percent(0, 1000)).toBe(0);
+    expect(percent(426, 1000)).toBe(42);
+    expect(percent(1000, 1000)).toBe(100);
+  });
+  it('is unknown without a size and never passes 100', () => {
+    expect(percent(500, null)).toBeNull();
+    expect(percent(500, 0)).toBeNull();
+    expect(percent(1200, 1000)).toBe(100);
+  });
+});
+
+describe('settings section', () => {
+  it('opens on devices, or on general when an update is offered', () => {
+    expect(initialSection('#settings')).toBe('devices');
+    expect(initialSection('#settings/general')).toBe('general');
+    expect(initialSection('#settings/nonsense')).toBe('devices');
+  });
+});
+
+describe('updates group', () => {
+  it('offers beta versions only with automatic updates', () => {
+    expect(updateSwitches(base.settings)).toEqual(['autoUpdate']);
+    expect(updateSwitches({ ...base.settings, autoUpdate: true })).toEqual(['autoUpdate', 'betaUpdates']);
+  });
+  it('sums up the switches in its closed row', () => {
+    expect(updateSummary(base.settings, en)).toBe('Manual');
+    expect(updateSummary({ ...base.settings, autoUpdate: true }, en)).toBe('Automatic');
+    expect(updateSummary({ ...base.settings, autoUpdate: true, betaUpdates: true }, en)).toBe('Automatic, with betas');
   });
 });

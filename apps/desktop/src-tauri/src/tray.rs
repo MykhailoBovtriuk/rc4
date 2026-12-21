@@ -152,6 +152,6 @@ mod tests {
             update: Some("0.2.0".into()),
         };
         let items = menu_model(&view, for_tag("uk"));
-        assert_eq!(items[1], MenuEntry::Update("Завантажити 0.2.0…".into()));
+        assert_eq!(items[1], MenuEntry::Update("Оновити до 0.2.0…".into()));
     }
 }

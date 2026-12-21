@@ -28,6 +28,14 @@ pub struct Shared {
     pub mdns: Mutex<Option<rc4_agent::mdns::Announcement>>,
     /// A newer version than this one, once a check has found it.
     pub update: Mutex<Option<Version>>,
+    /// Set at start when this build is an update rc4 just installed.
+    pub updated_to: Mutex<Option<Version>>,
+    /// What changed in `update` since this version, point by point.
+    pub update_notes: Mutex<Vec<String>>,
+    /// How far the download and install of `update` got.
+    pub update_progress: Mutex<crate::update::Progress>,
+    /// What the updater must remember across restarts.
+    pub update_memory: PathBuf,
     /// Wakes the update loop when its switches change.
     pub update_wake: tokio::sync::Notify,
 }

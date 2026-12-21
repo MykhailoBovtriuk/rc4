@@ -161,6 +161,11 @@
             <p>macOS 13 or later</p>
             <a class="file" data-build="mac-arm64" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-macos-arm64.dmg">Apple Silicon, M1 and newer <span>.dmg</span></a>
             <a class="file" data-build="mac-x64" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-macos-x64.dmg">Intel <span>.dmg</span></a>
+            <p class="term-title">Or in Terminal, without the «Open Anyway» step</p>
+            <div class="term">
+              <code id="install-cmd">curl -fsSL https://mykhailobovtriuk.github.io/rc4/install.sh | sh</code>
+              <button id="copy-install" type="button">Copy</button>
+            </div>
           </div>
           <div data-os="win">
             <h3>Windows</h3>
@@ -189,6 +194,10 @@
               choose Open Anyway. After that rc4 asks for Accessibility access, which it needs to move the pointer and press
               keys.
             </p>
+            <p>
+              <a class="file settings-link" href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security">Open Privacy &amp; Security <span>Open Anyway is at the bottom</span></a>
+            </p>
+            <p>The Terminal command above installs rc4 without this step: Terminal downloads are not marked as coming from the internet.</p>
           </details>
           <details>
             <summary>Windows says it protected your PC</summary>

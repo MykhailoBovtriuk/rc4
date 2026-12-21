@@ -1,17 +1,20 @@
-//! Looks for a newer rc4 at launch and once a day, then tells about it or installs it.
+//! Looks for a newer rc4 at launch and once a day, then offers it or installs it.
 
+mod install;
+mod progress;
 mod release;
 mod schedule;
 
-use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use semver::Version;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter as _, Manager};
 use tauri_plugin_opener::OpenerExt as _;
-use tauri_plugin_updater::UpdaterExt as _;
 
-use crate::state::{Shared, get, set, with};
+pub use install::now as install_now;
+pub use progress::Progress;
+
+use crate::state::{CHANGED, Shared, get, set, with};
 use crate::{app, tray_menu};
 use release::Release;
 use schedule::{Clock, Memory, Situation, Step, next_step};
@@ -39,9 +42,8 @@ enum UpdateError {
     Memory(#[from] std::io::Error),
 }
 
-pub async fn run(app: AppHandle, memory_path: PathBuf) {
+pub async fn run(app: AppHandle) {
     let mut clock = Clock::default();
-    let mut memory = Memory::load(&memory_path);
     let mut failed = None;
     loop {
         let beta = get(&app.state::<Shared>().settings).wants_beta();
@@ -52,7 +54,7 @@ pub async fn run(app: AppHandle, memory_path: PathBuf) {
                 failed = None;
             }
         }
-        act(&app, &mut memory, &memory_path, &mut failed).await;
+        act(&app, &mut failed).await;
         let shared = app.state::<Shared>();
         tokio::select! {
             () = tokio::time::sleep(TICK) => {}
@@ -61,6 +63,7 @@ pub async fn run(app: AppHandle, memory_path: PathBuf) {
     }
 }
 
+/// «What's new» next to the «Update» button.
 pub fn open_page(app: &AppHandle) {
     if let Some(version) = get(&app.state::<Shared>().update) {
         let _ = app.opener().open_url(release::page(&version), None::<&str>);
@@ -79,13 +82,29 @@ fn switches(app: &AppHandle) -> (bool, bool) {
 
 async fn check(app: &AppHandle, beta: bool) -> bool {
     match find(&app.package_info().version, beta).await {
-        Ok(found) => {
-            set(&app.state::<Shared>().update, found);
-            tray_menu::refresh_tray(app);
+        Ok((found, notes)) => {
+            let shared = app.state::<Shared>();
+            let found = schedule::offered(found, &Memory::load(&shared.update_memory));
+            set(&shared.update_notes, notes);
+            let before = get(&shared.update);
+            if before != found {
+                if let Some(v) = &found {
+                    crate::crash::note(&format!("update: found {v}"));
+                }
+                set(&shared.update, found);
+                // A failure of the old version says nothing about the new one.
+                with(&shared.update_progress, |p| {
+                    if !p.busy() {
+                        *p = Progress::Idle;
+                    }
+                });
+                tray_menu::refresh_tray(app);
+                let _ = app.emit(CHANGED, ());
+            }
             true
         }
         Err(e) => {
-            eprintln!("rc4: update check: {e}");
+            crate::crash::note(&format!("update check: {e}"));
             false
         }
     }
@@ -100,7 +119,11 @@ fn releases_url() -> String {
     RELEASES.to_string()
 }
 
-async fn find(current: &Version, beta: bool) -> Result<Option<Version>, UpdateError> {
+/// The newest version above `current` and what changed since `current`.
+async fn find(
+    current: &Version,
+    beta: bool,
+) -> Result<(Option<Version>, Vec<String>), UpdateError> {
     let client = reqwest::Client::builder()
         .user_agent(concat!("rc4/", env!("CARGO_PKG_VERSION")))
         .timeout(TIMEOUT)
@@ -111,14 +134,99 @@ async fn find(current: &Version, beta: bool) -> Result<Option<Version>, UpdateEr
         .await?
         .error_for_status()?;
     let releases: Vec<Release> = serde_json::from_slice(&response.bytes().await?)?;
-    Ok(release::newer(&releases, current, beta))
+    let found = release::newer(&releases, current, beta);
+    let notes = found
+        .as_ref()
+        .map_or_default(|f| release::notes(&releases, current, f));
+    Ok((found, notes))
 }
 
-async fn act(app: &AppHandle, memory: &mut Memory, path: &Path, failed: &mut Option<Version>) {
+/// Run once at start: after a self-installed update says «Updated to X», once. The access
+/// window shows the same words when the update cost the Accessibility permission.
+pub fn greet(app: &AppHandle) {
+    let shared = app.state::<Shared>();
+    let current = &app.package_info().version;
+    let mut memory = Memory::load(&shared.update_memory);
+    if !schedule::just_updated(&memory, current) {
+        return;
+    }
+    crate::crash::note(&format!("update: now running {current}"));
+    set(&shared.updated_to, Some(current.clone()));
+    memory.greeted = Some(current.clone());
+    if let Err(e) = memory.save(&shared.update_memory) {
+        crate::crash::note(&format!("update: {e}"));
+    }
+    if crate::access::granted() {
+        let text = shared
+            .locale()
+            .with("notifyUpdated", "version", &current.to_string());
+        app::notify(app, &text);
+    }
+}
+
+/// «Check for updates»: asks GitHub now, a skipped version included. `Ok(None)` means this is
+/// the latest version.
+pub async fn check_now(app: &AppHandle) -> Result<Option<Version>, String> {
+    let shared = app.state::<Shared>();
+    let beta = get(&shared.settings).wants_beta();
+    let (found, notes) = find(&app.package_info().version, beta).await.map_err(|e| {
+        crate::crash::note(&format!("update check by hand: {e}"));
+        e.to_string()
+    })?;
+    if let Some(v) = &found {
+        let mut memory = Memory::load(&shared.update_memory);
+        if schedule::unskip(&mut memory, v)
+            && let Err(e) = memory.save(&shared.update_memory)
+        {
+            crate::crash::note(&format!("update: {e}"));
+        }
+    }
+    crate::crash::note(&format!("update check by hand: {found:?}"));
+    set(&shared.update_notes, notes);
+    if get(&shared.update) != found {
+        set(&shared.update, found.clone());
+        with(&shared.update_progress, |p| {
+            if !p.busy() {
+                *p = Progress::Idle;
+            }
+        });
+        tray_menu::refresh_tray(app);
+        let _ = app.emit(CHANGED, ());
+    }
+    Ok(found)
+}
+
+/// «Skip this version»: the card, the tray item and the banner go away until a newer one.
+pub fn skip(app: &AppHandle) {
+    let shared = app.state::<Shared>();
+    let Some(version) = get(&shared.update) else {
+        return;
+    };
+    if get(&shared.update_progress).busy() {
+        return;
+    }
+    let mut memory = Memory::load(&shared.update_memory);
+    memory.skipped = Some(version.clone());
+    if let Err(e) = memory.save(&shared.update_memory) {
+        crate::crash::note(&format!("update: cannot remember the skip: {e}"));
+    }
+    crate::crash::note(&format!("update: {version} skipped"));
+    set(&shared.update, None);
+    set(&shared.update_progress, Progress::Idle);
+    tray_menu::refresh_tray(app);
+    let _ = app.emit(CHANGED, ());
+}
+
+/// The memory is read again each time: the «Update» button writes it too.
+async fn act(app: &AppHandle, failed: &mut Option<Version>) {
     let shared = app.state::<Shared>();
     let Some(found) = get(&shared.update) else {
         return;
     };
+    if get(&shared.update_progress).busy() {
+        return;
+    }
+    let mut memory = Memory::load(&shared.update_memory);
     let decide = |memory: &Memory, failed: Option<&Version>| {
         let now = Situation {
             auto: get(&shared.settings).auto_update,
@@ -127,60 +235,34 @@ async fn act(app: &AppHandle, memory: &mut Memory, path: &Path, failed: &mut Opt
         };
         next_step(&found, memory, &now)
     };
-    let mut step = decide(memory, failed.as_ref());
+    let mut step = decide(&memory, failed.as_ref());
     if step == Step::Install {
-        let Err(e) = install(app, &found, memory, path).await else {
+        let Err(e) = install::quietly(app, &found).await else {
             return;
         };
-        eprintln!("rc4: update to {found}: {e}");
+        install::failed(app, &found, &e);
         *failed = Some(found.clone());
-        step = decide(memory, failed.as_ref());
+        memory = Memory::load(&shared.update_memory);
+        step = decide(&memory, failed.as_ref());
     }
     if step == Step::Notify {
-        let text = shared
-            .locale()
-            .with("notifyUpdate", "version", &found.to_string());
-        app::notify(app, &text);
+        offer(app, &found);
         memory.notified = Some(found);
-        if let Err(e) = memory.save(path) {
-            eprintln!("rc4: {e}");
+        if let Err(e) = memory.save(&shared.update_memory) {
+            crate::crash::note(&format!("update: {e}"));
         }
     }
 }
 
-/// Returns without installing when the switches changed during the wait; otherwise rc4 restarts.
-async fn install(
-    app: &AppHandle,
-    version: &Version,
-    memory: &mut Memory,
-    path: &Path,
-) -> Result<(), UpdateError> {
-    let wanted = switches(app);
-    let address = release::manifest(version);
-    let manifest = tauri::Url::parse(&address).map_err(|_| UpdateError::Address(address))?;
-    let offer = app
-        .updater_builder()
-        .endpoints(vec![manifest])?
-        .build()?
-        .check()
-        .await?;
-    let Some(update) = offer.as_ref().filter(|u| u.version == version.to_string()) else {
-        return Err(UpdateError::NotOffered {
-            wanted: version.clone(),
-            offered: offer.map(|u| u.version),
-        });
-    };
-    let bytes = update.download(|_, _| {}, || {}).await?;
-    // The download takes a while: a phone may have connected since.
-    while !idle(app) {
-        tokio::time::sleep(TICK).await;
+/// A banner always; the settings window with the «Update» button only when no phone is
+/// connected, so it never pops up under someone working from the phone.
+fn offer(app: &AppHandle, found: &Version) {
+    let text = app
+        .state::<Shared>()
+        .locale()
+        .with("notifyUpdate", "version", &found.to_string());
+    app::notify(app, &text);
+    if with(&app.state::<Shared>().connected, |m| m.is_empty()) {
+        app::show_update(app);
     }
-    if switches(app) != wanted {
-        return Ok(());
-    }
-    // Saved first: if the new build still reports the old number, it must not install itself again.
-    memory.attempted = Some(version.clone());
-    memory.save(path)?;
-    update.install(&bytes)?;
-    app.restart()
 }

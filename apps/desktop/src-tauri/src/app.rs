@@ -7,6 +7,7 @@ use crate::theme;
 
 pub const MAIN: &str = "main";
 pub const SETTINGS: &str = "settings";
+pub const ACCESS: &str = "access";
 
 pub fn set_dock(app: &AppHandle, visible: bool) {
     #[cfg(target_os = "macos")]
@@ -39,7 +40,7 @@ pub fn notify(app: &AppHandle, body: &str) {
     let _ = app.notification().builder().title("rc4").body(body).show();
 }
 
-fn open_window(app: &AppHandle, label: &str, url: &str, title: &str, width: f64) {
+fn open_window(app: &AppHandle, label: &str, url: &str, title: &str, size: (f64, f64)) {
     if let Some(w) = app.get_webview_window(label) {
         let _ = w.show();
         let _ = w.unminimize();
@@ -49,7 +50,7 @@ fn open_window(app: &AppHandle, label: &str, url: &str, title: &str, width: f64)
     let choice = get(&app.state::<Shared>().settings).theme;
     let built = WebviewWindowBuilder::new(app, label, WebviewUrl::App(url.into()))
         .title(title)
-        .inner_size(width, 520.0)
+        .inner_size(size.0, size.1)
         .resizable(false)
         .maximizable(false)
         .theme(choice.for_window())
@@ -75,12 +76,30 @@ pub fn show_onboarding(app: &AppHandle, pair: bool) {
     } else {
         "index.html"
     };
-    open_window(app, MAIN, url, "rc4", 720.0);
+    open_window(app, MAIN, url, "rc4", (720.0, 520.0));
 }
 
 pub fn show_settings(app: &AppHandle) {
     let title = app.state::<Shared>().locale().t("settingsTitle");
-    open_window(app, SETTINGS, "index.html#settings", &title, 760.0);
+    open_window(app, SETTINGS, "index.html#settings", &title, (760.0, 520.0));
+}
+
+/// Settings opened on General, where the «Update» button and its progress are.
+pub fn show_update(app: &AppHandle) {
+    let title = app.state::<Shared>().locale().t("settingsTitle");
+    open_window(
+        app,
+        SETTINGS,
+        "index.html#settings/general",
+        &title,
+        (760.0, 520.0),
+    );
+}
+
+/// «rc4 needs Accessibility», with the button to the exact System Settings pane.
+pub fn show_access(app: &AppHandle) {
+    let title = app.state::<Shared>().locale().t("accessWindowTitle");
+    open_window(app, ACCESS, "index.html#access", &title, (480.0, 520.0));
 }
 
 /// The page redraws itself in the new language, the title bar does not.
