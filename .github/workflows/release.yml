@@ -26,22 +26,17 @@ jobs:
       - if: startsWith(github.ref, 'refs/tags/')
         run: node apps/desktop/scripts/update-manifest.mjs check "$GITHUB_REF_NAME"
 
+  # Both Mac builds share one machine: GitHub's macOS queue is short of runners,
+  # and a release that needs two of them can wait for days.
   macos:
     needs: check
-    name: macos (${{ matrix.arch }})
-    strategy:
-      matrix:
-        include:
-          - arch: arm64
-            target: aarch64-apple-darwin
-          - arch: x64
-            target: x86_64-apple-darwin
+    name: macos (arm64 + x64)
     runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install toolchain from rust-toolchain.toml
         run: rustup toolchain install
-      - run: rustup target add ${{ matrix.target }}
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -66,27 +61,33 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
           security list-keychains -d user -s "$keychain" login.keychain-db
           rm "$RUNNER_TEMP/certificate.p12"
-      - env:
+      - name: Build, check and collect both Macs
+        env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: >-
-          pnpm --filter @rc4/desktop tauri build --target ${{ matrix.target }} --bundles app,dmg
-          --config '{"bundle":{"createUpdaterArtifacts":true,"macOS":{"signingIdentity":"rc4 release"}}}'
-      - name: The app carries the release certificate
         run: |
-          app=target/${{ matrix.target }}/release/bundle/macos/rc4.app
-          codesign --verify --deep --strict "$app"
-          codesign -d -r- "$app" 2>&1 | tee /dev/stderr | grep -q 'certificate'
-      - run: |
-          cd target/${{ matrix.target }}/release/bundle
-          name="$GITHUB_WORKSPACE/rc4-macos-${{ matrix.arch }}"
-          cp dmg/*.dmg "$name.dmg"
-          cp macos/rc4.app.tar.gz "$name.app.tar.gz"
-          cp macos/rc4.app.tar.gz.sig "$name.app.tar.gz.sig"
+          for pair in arm64:aarch64-apple-darwin x64:x86_64-apple-darwin; do
+            arch="${pair%%:*}"
+            target="${pair#*:}"
+            pnpm --filter @rc4/desktop tauri build --target "$target" --bundles app,dmg \
+              --config '{"bundle":{"createUpdaterArtifacts":true,"macOS":{"signingIdentity":"rc4 release"}}}'
+            bundle="target/$target/release/bundle"
+            # The app carries the release certificate.
+            codesign --verify --deep --strict "$bundle/macos/rc4.app"
+            codesign -d -r- "$bundle/macos/rc4.app" 2>&1 | tee /dev/stderr | grep -q 'certificate'
+            name="$GITHUB_WORKSPACE/rc4-macos-$arch"
+            cp "$bundle"/dmg/*.dmg "$name.dmg"
+            cp "$bundle/macos/rc4.app.tar.gz" "$name.app.tar.gz"
+            cp "$bundle/macos/rc4.app.tar.gz.sig" "$name.app.tar.gz.sig"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: macos-${{ matrix.arch }}
-          path: rc4-macos-${{ matrix.arch }}.*
+          name: macos-arm64
+          path: rc4-macos-arm64.*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-x64
+          path: rc4-macos-x64.*
 
   windows:
     needs: check
