@@ -138,7 +138,7 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     crate::crash::note("tray ready");
     if first_run {
         app::set_dock(app, true);
-        app::show_onboarding(app, false);
+        app::show_first_run(app);
     } else {
         app::set_dock(app, settings.show_in_dock);
     }
