@@ -3700,7 +3700,7 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 
 [[package]]
 name = "rc4-agent"
-version = "0.0.4"
+version = "0.0.5-beta.1"
 dependencies = [
  "axum",
  "dirs 7.0.0",
@@ -3719,7 +3719,7 @@ dependencies = [
 
 [[package]]
 name = "rc4-cli"
-version = "0.0.4"
+version = "0.0.5-beta.1"
 dependencies = [
  "axum",
  "clap",
@@ -3738,7 +3738,7 @@ dependencies = [
 
 [[package]]
 name = "rc4-core"
-version = "0.0.4"
+version = "0.0.5-beta.1"
 dependencies = [
  "base64 0.23.1",
  "getrandom 0.4.4",
@@ -3756,7 +3756,7 @@ dependencies = [
 
 [[package]]
 name = "rc4-crypto"
-version = "0.0.4"
+version = "0.0.5-beta.1"
 dependencies = [
  "base64 0.23.1",
  "blake2",
@@ -3773,7 +3773,7 @@ dependencies = [
 
 [[package]]
 name = "rc4-desktop"
-version = "0.0.4"
+version = "0.0.5-beta.1"
 dependencies = [
  "arboard",
  "axum",
@@ -3806,7 +3806,7 @@ dependencies = [
 
 [[package]]
 name = "rc4-platform"
-version = "0.0.4"
+version = "0.0.5-beta.1"
 dependencies = [
  "rc4-platform",
  "rc4-proto",
@@ -3816,7 +3816,7 @@ dependencies = [
 
 [[package]]
 name = "rc4-platform-macos"
-version = "0.0.4"
+version = "0.0.5-beta.1"
 dependencies = [
  "objc2",
  "objc2-app-kit",
@@ -3831,7 +3831,7 @@ dependencies = [
 
 [[package]]
 name = "rc4-platform-windows"
-version = "0.0.4"
+version = "0.0.5-beta.1"
 dependencies = [
  "png",
  "rc4-platform",
@@ -3843,7 +3843,7 @@ dependencies = [
 
 [[package]]
 name = "rc4-proto"
-version = "0.0.4"
+version = "0.0.5-beta.1"
 dependencies = [
  "schemars 1.2.3",
  "serde",
@@ -3853,7 +3853,7 @@ dependencies = [
 
 [[package]]
 name = "rc4-server"
-version = "0.0.4"
+version = "0.0.5-beta.1"
 dependencies = [
  "axum",
  "futures-util",

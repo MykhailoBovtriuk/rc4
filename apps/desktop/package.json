@@ -1,6 +1,6 @@
 {
   "name": "@rc4/desktop",
-  "version": "0.0.4",
+  "version": "0.0.5-beta.1",
   "private": true,
   "license": "MIT OR Apache-2.0",
   "type": "module",
