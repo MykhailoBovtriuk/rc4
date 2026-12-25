@@ -85,6 +85,7 @@
   "crashCopy": "Kopiëren",
   "crashOpenLogs": "Logmap openen",
   "crashClose": "Sluiten",
+  "logs": "Logs",
   "version": "Versie",
   "updateAvailable": "Versie {version} is beschikbaar",
   "updateHint": "U heeft {current}. rc4 downloadt de nieuwe, installeert hem en start opnieuw op.",

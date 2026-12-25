@@ -85,6 +85,7 @@
   "crashCopy": "Скопіювати",
   "crashOpenLogs": "Відкрити папку з логами",
   "crashClose": "Закрити",
+  "logs": "Логи",
   "version": "Версія",
   "updateAvailable": "Доступна версія {version}",
   "updateHint": "Зараз у вас {current}. rc4 завантажить нову, встановить і перезапуститься.",

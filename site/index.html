@@ -65,6 +65,7 @@
             </details>
           </div>
           <p id="primary-note" class="note">For macOS 13 or later, Windows 10 and 11. Free and open source.</p>
+          <p class="note" data-guide-line><a data-guide href="install/rc4-install-windows-en.html">Installation guide</a> <span>It downloads together with rc4.</span></p>
         </div>
         <div class="stage">
           <div class="window">
@@ -161,6 +162,7 @@
             <p>macOS 13 or later</p>
             <a class="file" data-build="mac-arm64" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-macos-arm64.dmg">Apple Silicon, M1 and newer <span>.dmg</span></a>
             <a class="file" data-build="mac-x64" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-macos-x64.dmg">Intel <span>.dmg</span></a>
+            <a class="guide" data-guide="mac" href="install/rc4-install-mac-en.html">Installation guide for Mac</a>
             <p class="term-title">Or in Terminal, without the «Open Anyway» step</p>
             <div class="term">
               <code id="install-cmd">curl -fsSL https://mykhailobovtriuk.github.io/rc4/install.sh | sh</code>
@@ -173,6 +175,7 @@
             <a class="file" data-build="x64" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-windows-x64-setup.exe">64-bit, most PCs <span>.exe</span></a>
             <a class="file" data-build="arm64" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-windows-arm64-setup.exe">ARM, Snapdragon <span>.exe</span></a>
             <a class="file" data-build="x86" href="https://github.com/MykhailoBovtriuk/rc4/releases/latest/download/rc4-windows-x86-setup.exe">32-bit <span>.exe</span></a>
+            <a class="guide" data-guide="windows" href="install/rc4-install-windows-en.html">Installation guide for Windows</a>
           </div>
           <div data-os="linux">
             <h3>Linux</h3>
@@ -190,8 +193,8 @@
           <details>
             <summary>macOS won't open rc4</summary>
             <p>
-              Apple hasn't notarized rc4 yet. Try to open it once, then go to System Settings, Privacy &amp; Security, and
-              choose Open Anyway. After that rc4 asks for Accessibility access, which it needs to move the pointer and press
+              Apple hasn't notarized rc4 yet, so macOS 15 and later block it twice: first the downloaded file, then rc4 itself.
+              Each time try to open it, press Done, then go to System Settings, Privacy &amp; Security, and choose Open Anyway. After that rc4 asks for Accessibility access, which it needs to move the pointer and press
               keys.
             </p>
             <p>

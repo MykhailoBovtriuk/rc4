@@ -26,6 +26,7 @@ arboard = { version = "3.7.0", default-features = false }
 axum = "0.8.9"
 dirs = { version = "7", default-features = false }
 jiff = "1"
+log.workspace = true
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 rc4-agent = { path = "../../../crates/rc4-agent" }
 rc4-core = { path = "../../../crates/rc4-core" }

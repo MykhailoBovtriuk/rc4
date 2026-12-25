@@ -27,6 +27,7 @@ fn main() {
     crash::install();
     let built = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            crash::note("opened again while running: showing a window");
             app::show_something(app);
         }))
         .plugin(tauri_plugin_autostart::init(
@@ -46,10 +47,11 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::Destroyed = event
-                && window.label() == app::MAIN
-            {
-                state::set(&window.state::<state::Shared>().paired_name, None);
+            if let WindowEvent::Destroyed = event {
+                crash::note(&format!("window «{}» closed", window.label()));
+                if window.label() == app::MAIN {
+                    state::set(&window.state::<state::Shared>().paired_name, None);
+                }
             }
         })
         .build(tauri::generate_context!());
@@ -60,6 +62,10 @@ fn main() {
     app.run(|app, event| match event {
         // Closing the last window must not quit: rc4 keeps serving from the menu bar.
         RunEvent::ExitRequested { api, code, .. } if code.is_none() => api.prevent_exit(),
+        RunEvent::Exit => {
+            crash::note("rc4 quit");
+            bootstrap::ended();
+        }
         #[cfg(target_os = "macos")]
         RunEvent::Reopen {
             has_visible_windows: false,

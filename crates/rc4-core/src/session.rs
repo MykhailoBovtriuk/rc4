@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -87,6 +88,8 @@ enum State {
 pub struct Session {
     deps: SessionDeps,
     state: State,
+    /// Actions whose failure is in the log already: a trackpad would fill it in a minute.
+    logged: HashSet<&'static str>,
 }
 
 impl Session {
@@ -94,6 +97,7 @@ impl Session {
         Self {
             deps,
             state: State::Start,
+            logged: HashSet::new(),
         }
     }
 

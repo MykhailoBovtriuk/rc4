@@ -8,6 +8,7 @@ use semver::Version;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::crash::note;
 use crate::i18n::{Locale, for_tag};
 use crate::settings::Settings;
 
@@ -90,6 +91,7 @@ impl DesktopApprover {
 
 impl Approver for DesktopApprover {
     fn show_code(&self, device_name: &str, code: &str) -> bool {
+        note(&format!("{device_name:?} wants to connect: code shown"));
         set(&self.shared().paired_name, None);
         set(
             &self.shared().ask,
@@ -104,6 +106,11 @@ impl Approver for DesktopApprover {
     }
 
     fn finished(&self, device_name: &str, accepted: bool) {
+        note(&if accepted {
+            format!("{device_name:?} typed the right code")
+        } else {
+            format!("{device_name:?} was refused: wrong code or no answer in time")
+        });
         let shared = self.shared();
         set(&shared.ask, None);
         if accepted {
@@ -119,6 +126,7 @@ impl Approver for DesktopApprover {
     }
 
     fn connected(&self, key: &[u8; 32], device_name: &str) {
+        note(&format!("{device_name:?} connected"));
         with(&self.shared().connected, |m| {
             m.insert(*key, device_name.to_string())
         });
@@ -126,11 +134,17 @@ impl Approver for DesktopApprover {
     }
 
     fn disconnected(&self, key: &[u8; 32]) {
-        with(&self.shared().connected, |m| m.remove(key));
+        // Already gone from the list when the person removed the phone in Settings.
+        if let Some(name) = with(&self.shared().connected, |m| m.remove(key)) {
+            note(&format!("{name:?} disconnected"));
+        }
         self.changed();
     }
 
     fn forgotten(&self, device_name: &str) {
+        note(&format!(
+            "{device_name:?} was disconnected from the phone and forgotten"
+        ));
         let shared = self.shared();
         if get(&shared.settings).notify_on_connect {
             crate::app::notify(

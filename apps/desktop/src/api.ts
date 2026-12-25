@@ -30,6 +30,8 @@ export type Status = {
   update: Update | null;
   os: Os;
   address: string;
+  /** Where rc4.log is on this computer. */
+  logPath: string;
   pair: Pair | null;
   devices: Device[];
   paused: boolean;
@@ -55,6 +57,7 @@ export type Api = {
   /** The version found, or null when this one is the latest. */
   checkUpdates(): Promise<string | null>;
   openReleasePage(): Promise<void>;
+  openLogs(): Promise<void>;
   onChanged(cb: () => void): void;
 };
 
@@ -79,6 +82,7 @@ export async function connect(): Promise<Api> {
     skipUpdate: () => invoke('skip_update'),
     checkUpdates: () => invoke<string | null>('check_updates'),
     openReleasePage: () => invoke('open_release_page'),
+    openLogs: () => invoke('open_logs'),
     onChanged: (cb) => void listen('rc4://changed', cb),
   };
 }

@@ -1,0 +1,107 @@
+<!doctype html>
+<!-- Made by tools/install-guide/build.mjs from windows.uk.md. Edit that file, not this one. -->
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Як встановити rc4 на Windows 10 і 11</title>
+<meta name="color-scheme" content="dark" />
+<style>
+body { margin: 0; background: #0d0e11; color: #c9cdd4; font: 400 17px/1.6 Inter, system-ui, sans-serif; }
+main, nav { width: min(46rem, 100% - 2.5rem); margin-inline: auto; }
+nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding-block: 1.25rem; border-bottom: 1px solid #2a2e36; font-size: 0.95rem; }
+main { padding-bottom: 5rem; }
+a { color: #ffb547; }
+h1, h2, b { color: #f2f3f5; }
+h1 { margin: 2.5rem 0 1rem; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.12; letter-spacing: -0.025em; }
+h2 { margin: 3rem 0 0.75rem; font-size: 1.4rem; line-height: 1.25; scroll-margin-top: 1rem; }
+#short + ol { padding-block: 1.25rem; padding-right: 1.25rem; border-radius: 16px; background: #17191e; }
+ol, ul { padding-left: 2.25rem; }
+li { margin-block: 0.6rem; }
+li::marker { color: #ffb547; font-weight: 700; }
+code { padding: 0.1rem 0.35rem; border-radius: 6px; background: #20232a; color: #f2f3f5; font-size: 0.88em; overflow-wrap: anywhere; }
+.save { margin-left: auto; font-weight: 700; }
+@media print { body { background: #fff; color: #000; } h1, h2, b, code { color: #000; } code, #short + ol { background: none; } nav { display: none; } }
+</style>
+</head>
+<body>
+<nav>
+<a href="https://mykhailobovtriuk.github.io/rc4/">Сайт rc4</a>
+<b aria-current="page">Windows</b>
+<a href="https://mykhailobovtriuk.github.io/rc4/install/rc4-install-mac-uk.html">Mac</a>
+<b aria-current="page">Українська</b>
+<a href="https://mykhailobovtriuk.github.io/rc4/install/rc4-install-windows-nl.html">Nederlands</a>
+<a href="https://mykhailobovtriuk.github.io/rc4/install/rc4-install-windows-en.html">English</a>
+<a class="save" href="rc4-install-windows-uk.html" download>Зберегти інструкцію</a>
+</nav>
+<main>
+<h1>Як встановити rc4 на Windows 10 і 11</h1>
+<p>Windows попереджає про rc4, бо він ще не має платного сертифіката. Дозволити його треба один раз. Спершу йде короткий план. Якщо крок незрозумілий, перейдіть до розділу, вказаного поруч.</p>
+<h2 id="short">Коротко</h2>
+<ol>
+<li>Скачайте файл для Windows із сайту rc4. Браузер не дає? <a href="#w1">Розділ W1</a>.</li>
+<li>Правою кнопкою по файлу → <b>Properties</b> (Властивості) → галочка <b>Unblock</b> (Розблокувати) → <b>Apply</b> (Застосувати) → <b>OK</b>. Незрозуміло? <a href="#w2">Розділ W2</a>.</li>
+<li>Двічі клацніть файл і пройдіть встановлення. З'явилося синє вікно? <a href="#w3">Розділ W3</a>. Пише Smart App Control? <a href="#w4">Розділ W4</a>.</li>
+<li>Коли Windows запитає про мережу, натисніть <b>Allow</b> (Дозволити). Незрозуміло? <a href="#w5">Розділ W5</a>.</li>
+<li>Наведіть камеру телефона на QR-код у вікні rc4 і введіть на телефоні чотири цифри з екрана комп'ютера. Телефон не підключається? <a href="#w6">Розділ W6</a>.</li>
+</ol>
+<h2 id="w1">W1. Скачати файл</h2>
+<ol>
+<li>На сайті натисніть <b>Завантажити для Windows</b>. Майже всім підходить 64-розрядна версія.</li>
+<li>Файл називається <code>rc4-windows-x64-setup.exe</code> і лежить у папці <b>Downloads</b> (Завантаження).</li>
+<li>Якщо Edge пише, що файл рідко завантажують (isn't commonly downloaded), наведіть мишку на файл у списку завантажень і натисніть три крапки <b>…</b></li>
+<li>Натисніть <b>Keep</b>, потім <b>Show more</b>, потім <b>Keep anyway</b>.</li>
+</ol>
+<p>Який у вас процесор, видно тут: <b>Settings → System → About</b>, рядок <b>System type</b>. ARM-based означає файл ARM, 32-bit означає 32-розрядний файл.</p>
+<h2 id="w2">W2. Розблокувати файл</h2>
+<ol>
+<li>Відкрийте <b>File Explorer</b> (Провідник), жовту папку на панелі завдань.</li>
+<li>Зліва виберіть <b>Downloads</b> (Завантаження).</li>
+<li>Клацніть <b>правою</b> кнопкою миші по <code>rc4-windows-x64-setup.exe</code>.</li>
+<li>Виберіть <b>Properties</b> (Властивості).</li>
+<li>Залиштеся на першій вкладці <b>General</b> (Загальні).</li>
+<li>У самому низу знайдіть рядок <b>Security</b> (Безпека) і поставте галочку <b>Unblock</b> (Розблокувати).</li>
+<li>Натисніть <b>Apply</b> (Застосувати), потім <b>OK</b>.</li>
+</ol>
+<p>Рядка Security немає? Файл уже розблокований, переходьте до встановлення.</p>
+<h2 id="w3">W3. Синє вікно «Windows protected your PC»</h2>
+<ol>
+<li>Натисніть <b>More info</b>, маленький текст під повідомленням.</li>
+<li>Унизу з'явиться кнопка <b>Run anyway</b>. Натисніть її.</li>
+<li>Якщо Windows запитає дозвіл на зміни на комп'ютері, натисніть <b>Yes</b> (Так).</li>
+<li>Далі натискайте <b>Next</b> та <b>Install</b>, а в кінці <b>Finish</b>.</li>
+</ol>
+<h2 id="w4">W4. Smart App Control блокує rc4 (лише Windows 11)</h2>
+<p>У цьому вікні немає кнопки «запустити все одно». Microsoft не дозволяє зробити виняток для однієї програми, тож Smart App Control доведеться вимкнути повністю. Це послаблює захист від усіх невідомих програм, тому вирішуйте самі.</p>
+<ol>
+<li>Відкрийте <b>Start</b> (Пуск), напишіть <b>Windows Security</b> і відкрийте цю програму.</li>
+<li>Виберіть <b>App &amp; browser control</b>.</li>
+<li>Натисніть <b>Smart App Control settings</b>.</li>
+<li>Виберіть <b>Off</b> і підтвердьте.</li>
+<li>Запустіть файл rc4 ще раз.</li>
+</ol>
+<p>На оновленій Windows 11 його можна потім увімкнути там само. На старіших версіях для цього потрібно перевстановити Windows. Після ввімкнення він може знову заблокувати rc4.</p>
+<h2 id="w5">W5. Дозволити мережу</h2>
+<p>Телефон підключається до комп'ютера через домашній Wi-Fi, тому без цього дозволу rc4 не працюватиме.</p>
+<ul>
+<li><b>Windows 11:</b> натисніть <b>Allow</b> (Дозволити).</li>
+<li><b>Windows 10:</b> поставте галочку <b>Private networks</b> (Приватні мережі) і натисніть <b>Allow access</b>.</li>
+</ul>
+<p>Натиснули Cancel? Тоді:</p>
+<ol>
+<li>Відкрийте <b>Windows Security → Firewall &amp; network protection</b>.</li>
+<li>Натисніть <b>Allow an app through firewall</b>.</li>
+<li>Натисніть <b>Change settings</b>.</li>
+<li>Знайдіть <b>rc4</b>, поставте галочки біля назви та в колонці <b>Private</b>.</li>
+<li>Натисніть <b>OK</b>.</li>
+</ol>
+<h2 id="w6">W6. Телефон не підключається</h2>
+<ol>
+<li>Перевірте, що телефон і комп'ютер в одному Wi-Fi. Гостьова або офісна мережа часто не дозволяє пристроям бачити один одного.</li>
+<li>На комп'ютері відкрийте <b>Settings → Network &amp; internet</b>, виберіть свою мережу та тип <b>Private network</b> (у Windows 10 просто <b>Private</b>).</li>
+<li>Перевірте дозвіл із розділу W5.</li>
+<li>QR-код діє 2 хвилини. Не встигли? Натисніть <b>New code</b> (Новий код).</li>
+</ol>
+</main>
+</body>
+</html>

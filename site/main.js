@@ -1,3 +1,4 @@
+import { setUpGuideDownload, showGuides } from './guide.js';
 import { setUpLanguage, t } from './i18n.js';
 
 const REPO = 'https://github.com/MykhailoBovtriuk/rc4';
@@ -132,11 +133,13 @@ let release = null;
 function render() {
   showSystem(system);
   showRelease(release, system);
+  showGuides(BUILDS[system]?.os);
   $('screen-img').alt = document.querySelector('[role="tab"][aria-selected="true"]').dataset.alt;
 }
 
 setUpTabs();
 setUpPicker();
+setUpGuideDownload(() => system !== 'phone');
 setUpLanguage(render);
 detect().then((found) => {
   system = found;

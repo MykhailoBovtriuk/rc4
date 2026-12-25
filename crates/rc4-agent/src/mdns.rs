@@ -43,8 +43,14 @@ impl Drop for Announcement {
 /// `None` when multicast is unavailable (no network, or Local Network access refused); the QR
 /// carries the IP anyway.
 pub fn announce(hostname: &str, port: u16, ips: &[IpAddr]) -> Option<Announcement> {
+    register(hostname, port, ips)
+        .inspect_err(|e| log::warn!("no .local address, phones need the IP: {e}"))
+        .ok()
+}
+
+fn register(hostname: &str, port: u16, ips: &[IpAddr]) -> Result<Announcement, mdns_sd::Error> {
     let host = format!("rc4-{}.local", host_label(hostname));
-    let daemon = ServiceDaemon::new().ok()?;
+    let daemon = ServiceDaemon::new()?;
     let info = ServiceInfo::new(
         "_rc4._tcp.local.",
         &host_label(hostname),
@@ -52,10 +58,9 @@ pub fn announce(hostname: &str, port: u16, ips: &[IpAddr]) -> Option<Announcemen
         ips,
         port,
         None,
-    )
-    .ok()?;
-    daemon.register(info).ok()?;
-    Some(Announcement { daemon, host })
+    )?;
+    daemon.register(info)?;
+    Ok(Announcement { daemon, host })
 }
 
 #[cfg(test)]

@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- Made by tools/install-guide/build.mjs from mac.uk.md. Edit that file, not this one. -->
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Як встановити rc4 на Mac</title>
+<meta name="color-scheme" content="dark" />
+<style>
+body { margin: 0; background: #0d0e11; color: #c9cdd4; font: 400 17px/1.6 Inter, system-ui, sans-serif; }
+main, nav { width: min(46rem, 100% - 2.5rem); margin-inline: auto; }
+nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding-block: 1.25rem; border-bottom: 1px solid #2a2e36; font-size: 0.95rem; }
+main { padding-bottom: 5rem; }
+a { color: #ffb547; }
+h1, h2, b { color: #f2f3f5; }
+h1 { margin: 2.5rem 0 1rem; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.12; letter-spacing: -0.025em; }
+h2 { margin: 3rem 0 0.75rem; font-size: 1.4rem; line-height: 1.25; scroll-margin-top: 1rem; }
+#short + ol { padding-block: 1.25rem; padding-right: 1.25rem; border-radius: 16px; background: #17191e; }
+ol, ul { padding-left: 2.25rem; }
+li { margin-block: 0.6rem; }
+li::marker { color: #ffb547; font-weight: 700; }
+code { padding: 0.1rem 0.35rem; border-radius: 6px; background: #20232a; color: #f2f3f5; font-size: 0.88em; overflow-wrap: anywhere; }
+.save { margin-left: auto; font-weight: 700; }
+@media print { body { background: #fff; color: #000; } h1, h2, b, code { color: #000; } code, #short + ol { background: none; } nav { display: none; } }
+</style>
+</head>
+<body>
+<nav>
+<a href="https://mykhailobovtriuk.github.io/rc4/">Сайт rc4</a>
+<a href="https://mykhailobovtriuk.github.io/rc4/install/rc4-install-windows-uk.html">Windows</a>
+<b aria-current="page">Mac</b>
+<b aria-current="page">Українська</b>
+<a href="https://mykhailobovtriuk.github.io/rc4/install/rc4-install-mac-nl.html">Nederlands</a>
+<a href="https://mykhailobovtriuk.github.io/rc4/install/rc4-install-mac-en.html">English</a>
+<a class="save" href="rc4-install-mac-uk.html" download>Зберегти інструкцію</a>
+</nav>
+<main>
+<h1>Як встановити rc4 на Mac</h1>
+<p>macOS попереджає про rc4, бо він ще не має платного сертифіката. На macOS 15 і новіших дозволити треба двічі: спершу скачаний файл, потім сам rc4. Спершу йде короткий план. Якщо крок незрозумілий, перейдіть до розділу, вказаного поруч.</p>
+<h2 id="short">Коротко</h2>
+<ol>
+<li>Скачайте файл для Mac із сайту rc4. Не знаєте, Apple Silicon чи Intel? <a href="#m1">Розділ M1</a>.</li>
+<li>Двічі клацніть скачаний файл. Якщо Mac його заблокує, натисніть <b>Done</b> (Готово), а не <b>Move to Trash</b>.</li>
+<li>Відкрийте <b>System Settings → Privacy &amp; Security</b> (Системні параметри → Приватність і безпека), прокрутіть у самий низ і натисніть <b>Open Anyway</b> (Все одно відкрити). Незрозуміло? <a href="#m3">Розділ M3</a>.</li>
+<li>Перетягніть rc4 у папку <b>Applications</b> (Програми). Незрозуміло? <a href="#m2">Розділ M2</a>.</li>
+<li>Відкрийте rc4 з <b>Applications</b>. Mac заблокує і його: натисніть <b>Done</b> й повторіть крок 3. У вас macOS 13 або 14? <a href="#m4">Розділ M4</a>.</li>
+<li>Увімкніть rc4 у розділі <b>Accessibility</b> (Доступність). Незрозуміло? <a href="#m5">Розділ M5</a>.</li>
+<li>Наведіть камеру телефона на QR-код у вікні rc4 і введіть на телефоні чотири цифри з екрана Mac. Телефон не підключається? <a href="#m6">Розділ M6</a>.</li>
+</ol>
+<h2 id="m1">M1. Вибрати й скачати файл</h2>
+<ol>
+<li>Натисніть яблуко у лівому верхньому куті екрана.</li>
+<li>Натисніть <b>About This Mac</b> (Про цей Mac).</li>
+<li>Написано <b>Chip: Apple M…</b>? Скачайте <b>Apple Silicon</b>. Написано <b>Processor: Intel</b>? Скачайте <b>Intel</b>.</li>
+<li>Там само видно версію macOS. Потрібна 13 або новіша.</li>
+</ol>
+<h2 id="m2">M2. Перенести rc4 в Applications</h2>
+<ol>
+<li>Відкрийте <b>Finder</b> і зліва виберіть <b>Downloads</b> (Завантаження).</li>
+<li>Двічі клацніть <code>rc4-macos-arm64.dmg</code> (на Intel це <code>rc4-macos-x64.dmg</code>).</li>
+<li>Mac пише, що файл заблоковано? Натисніть <b>Done</b>, дозвольте файл за розділом M3 і поверніться сюди.</li>
+<li>У вікні, що відкриється, перетягніть значок <b>rc4</b> на папку <b>Applications</b>.</li>
+<li>Закрийте це вікно. Відкривайте rc4 тільки з папки <b>Applications</b>.</li>
+</ol>
+<h2 id="m3">M3. Дозволити запуск (macOS 15 і новіші)</h2>
+<p>Mac блокує двічі: спершу скачаний файл <code>.dmg</code>, а потім і сам rc4. Тому ці кроки треба пройти два рази.</p>
+<ol>
+<li>Двічі клацніть те, що треба відкрити: файл <code>.dmg</code> у <b>Downloads</b> або <b>rc4</b> в <b>Applications</b>.</li>
+<li>Mac скаже, що не може це перевірити. Натисніть <b>Done</b>. Не натискайте <b>Move to Trash</b>, бо це видалить файл.</li>
+<li>Натисніть яблуко у лівому верхньому куті → <b>System Settings</b> (Системні параметри).</li>
+<li>Зліва виберіть <b>Privacy &amp; Security</b> (Приватність і безпека). Цей пункт нижче, після <b>Lock Screen</b>.</li>
+<li>Праворуч прокрутіть у самий низ до заголовка <b>Security</b> (Безпека).</li>
+<li>Знайдіть напис про файл або про rc4.app, наприклад <b>“rc4-macos-arm64.dmg” was blocked to protect your Mac</b>. Праворуч від нього натисніть <b>Open Anyway</b> (Все одно відкрити).</li>
+<li>Підтвердьте ще раз, якщо Mac перепитає, і введіть пароль, з яким ви входите в Mac.</li>
+</ol>
+<p>Налаштування <b>Allow applications from</b> над цим написом міняти не треба.</p>
+<p>Кнопки Open Anyway немає? Вона з'являється лише після спроби відкрити файл і зникає приблизно за годину. Відкрийте файл або rc4 ще раз і поверніться в налаштування.</p>
+<h2 id="m4">M4. Дозволити запуск (macOS 13 і 14)</h2>
+<ol>
+<li>У <b>Applications</b> клацніть <b>rc4</b> правою кнопкою миші, або затисніть <b>Control</b> і клацніть.</li>
+<li>Виберіть <b>Open</b> (Відкрити).</li>
+<li>У вікні попередження ще раз натисніть <b>Open</b>.</li>
+</ol>
+<h2 id="m5">M5. Дозволити керування</h2>
+<p>Без цього дозволу телефон не зможе рухати курсор і натискати клавіші.</p>
+<ol>
+<li>У вікні rc4 біля <b>Accessibility</b> натисніть <b>Open Settings</b>. Там уже написано <b>Granted</b>? Переходьте до кроку 4.</li>
+<li>Відкриється список із написом <b>Allow the applications below to control your computer</b>. Увімкніть перемикач біля <b>rc4</b>.</li>
+<li>Введіть пароль Mac, якщо він запитає.</li>
+<li>Поверніться у вікно rc4 і натисніть <b>Next</b>. З'явиться QR-код.</li>
+<li>Коли Mac запитає про пристрої в локальній мережі або вхідні з'єднання, натисніть <b>Allow</b> (Дозволити).</li>
+</ol>
+<p>Список не відкрився сам? Зайдіть у <b>System Settings → Privacy &amp; Security → Accessibility</b>. Зліва в меню є інший пункт з такою самою назвою <b>Accessibility</b>, він не підходить.</p>
+<p>rc4 уже ввімкнено, а він досі просить дозвіл? Вимкніть перемикач і ввімкніть його знову.</p>
+<p>Дозвіл <b>Screen Recording</b> необов'язковий.</p>
+<h2 id="m6">M6. Телефон не підключається</h2>
+<ol>
+<li>Перевірте, що телефон і Mac в одному Wi-Fi. Гостьова або офісна мережа часто не дозволяє пристроям бачити один одного.</li>
+<li>Відкрийте <b>System Settings → Privacy &amp; Security → Local Network</b>. Якщо rc4 є у списку, увімкніть його.</li>
+<li>Відкрийте <b>System Settings → Network → Firewall</b>. Якщо він увімкнений, натисніть <b>Options</b> і дозвольте rc4 вхідні з'єднання.</li>
+<li>QR-код діє 2 хвилини. Не встигли? Натисніть <b>New code</b> (Новий код).</li>
+</ol>
+</main>
+</body>
+</html>

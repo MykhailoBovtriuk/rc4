@@ -11,7 +11,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
 use crate::settings::Settings;
 use crate::state::{Ask, CHANGED, Shared, get, set, with};
-use crate::{app, bootstrap, theme, tray_menu, update};
+use crate::{app, bootstrap, crash, theme, tray_menu, update};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -55,6 +55,7 @@ pub struct Status {
     update: Option<UpdateView>,
     os: &'static str,
     address: String,
+    log_path: String,
     pair: Option<Pair>,
     devices: Vec<Device>,
     paused: bool,
@@ -126,6 +127,8 @@ pub fn status(
         }),
         os: if cfg!(windows) { "windows" } else { "macos" },
         address: bootstrap::address(&shared, agent),
+        log_path: crash::log::dir()
+            .map_or_default(|d| d.join(crash::log::FILE).display().to_string()),
         pair,
         devices: agent
             .devices()
@@ -182,7 +185,8 @@ pub fn revoke(key: String, app: AppHandle, shared: State<'_, Shared>) -> Result<
     let bytes = b64::decode(&key).ok_or("bad device key")?;
     let key: [u8; 32] = bytes.try_into().map_err(|_| "bad device key".to_string())?;
     shared.agent()?.revoke(&key).map_err(|e| e.to_string())?;
-    with(&shared.connected, |m| m.remove(&key));
+    let name = with(&shared.connected, |m| m.remove(&key));
+    crash::note(&format!("phone removed in Settings (connected: {name:?})"));
     changed(&app);
     Ok(())
 }
@@ -198,6 +202,7 @@ pub fn set_settings(
         .save(&shared.settings_path)
         .map_err(|e| e.to_string())?;
     set(&shared.settings, settings);
+    crash::note(&format!("settings changed: {settings:?}"));
     if old.autostart != settings.autostart {
         app::apply_autostart(&app, settings.autostart);
     }
@@ -263,6 +268,16 @@ pub fn open_release_page(app: AppHandle) {
     update::open_page(&app);
 }
 
+/// Settings → General → Logs.
+#[tauri::command]
+pub fn open_logs() -> Result<(), String> {
+    let dir = crash::log::dir().ok_or("no log folder on this system")?;
+    crash::dialog::open_folder(&dir).map_err(|e| {
+        crash::note(&format!("cannot open the log folder: {e}"));
+        e.to_string()
+    })
+}
+
 /// Every command the windows may call.
 pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
@@ -279,6 +294,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         skip_update,
         check_updates,
         open_release_page,
+        open_logs,
     ]
 }
 

@@ -113,7 +113,7 @@ impl Session {
     }
 
     async fn run(
-        &self,
+        &mut self,
         device: &[u8; 32],
         record: &DeviceRecord,
         id: Option<u32>,
@@ -127,7 +127,17 @@ impl Session {
             Ok(()) => id
                 .filter(|_| action.needs_ack())
                 .map(|id| Outgoing::Ack { id }),
-            Err(e) => Some(Outgoing::Err(e)),
+            Err(e) => {
+                if self.logged.insert(action.name()) {
+                    log::warn!(
+                        "{} from {:?} failed: {} (logged once per connection)",
+                        action.name(),
+                        record.name,
+                        e.message
+                    );
+                }
+                Some(Outgoing::Err(e))
+            }
         }
     }
 

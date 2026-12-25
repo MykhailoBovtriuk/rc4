@@ -103,6 +103,11 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<TrayIcon> {
             "accept" => {
                 if let Ok(agent) = app.state::<Shared>().agent() {
                     agent.set_paused(!agent.paused());
+                    crate::crash::note(if agent.paused() {
+                        "commands from phones paused"
+                    } else {
+                        "commands from phones accepted"
+                    });
                 }
                 refresh_tray(app);
                 let _ = tauri::Emitter::emit(app, crate::state::CHANGED, ());

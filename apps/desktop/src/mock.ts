@@ -29,6 +29,7 @@ export function mockApi(): Api {
         update: update.now(),
         os: new URLSearchParams(location.search).get('os') === 'windows' ? 'windows' : 'macos',
         address: 'rc4-macbook.local:47800',
+        logPath: '/Users/demo/Library/Logs/rc4/rc4.log',
         pair: withPair ? { url: 'http://192.168.1.10:47800/#pair=demo', qrSvg, expiresAtMs: started + 120_000 } : null,
         devices,
         paused: false,
@@ -66,6 +67,7 @@ export function mockApi(): Api {
     skipUpdate: async () => void update.skip(),
     checkUpdates: () => update.check(),
     async openReleasePage() {},
+    async openLogs() {},
     onChanged() {},
   };
 }

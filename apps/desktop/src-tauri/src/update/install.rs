@@ -123,6 +123,10 @@ fn finish(
     memory.save(&shared.update_memory)?;
     crate::crash::note(&format!("update: installing {version}"));
     // On Windows the installer takes over and this process ends inside `install`.
-    update.install(bytes)?;
+    crate::bootstrap::ended();
+    if let Err(e) = update.install(bytes) {
+        crate::bootstrap::began();
+        return Err(e.into());
+    }
     app.restart()
 }

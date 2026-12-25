@@ -4,6 +4,7 @@ mod assets;
 mod headers;
 mod pushes;
 mod routes;
+mod watch;
 mod ws;
 
 use std::io;
@@ -61,7 +62,8 @@ pub async fn serve(cfg: ServerConfig) -> io::Result<RunningServer> {
     let app = routes::router(cfg.deps_factory, cfg.assets, cfg.extra_routes);
     let (shutdown, rx) = oneshot::channel::<()>();
     let task = tokio::spawn(async move {
-        axum::serve(listener, app)
+        let app = app.into_make_service_with_connect_info::<watch::Peer>();
+        axum::serve(watch::WatchedListener(listener), app)
             .with_graceful_shutdown(async move {
                 let _ = rx.await;
             })

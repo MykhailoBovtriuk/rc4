@@ -1,11 +1,14 @@
 //! Start-up failures and panics go to a log file and to an error window, never to nowhere: a
 //! release build on Windows has no console, so a silent exit leaves the person with nothing.
 
+mod bridge;
 pub mod dialog;
 pub mod log;
+pub mod running;
 
 use std::error::Error;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 /// The argument that makes a new copy of the app show the error window and nothing else.
 pub const REPORT_ARG: &str = "--crash-report";
@@ -14,9 +17,7 @@ static REPORTED: AtomicBool = AtomicBool::new(false);
 
 /// First thing in `main`: starts the log and catches every panic, on any thread.
 pub fn install() {
-    if let Some(dir) = log::dir() {
-        log::rotate(&dir);
-    }
+    bridge::install();
     note(&format!(
         "rc4 {} starting on {} {}",
         env!("CARGO_PKG_VERSION"),
@@ -40,8 +41,12 @@ pub fn install() {
     }));
 }
 
+/// One line at a time: lines come from every thread, and a full file is swapped in between.
 pub fn note(text: &str) {
+    static TURN: Mutex<()> = Mutex::new(());
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some(dir) = log::dir() {
+        log::rotate(&dir);
         log::append(&dir, text);
     }
 }

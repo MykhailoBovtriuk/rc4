@@ -7,7 +7,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 
 use crate::assets::AssetSource;
-use crate::{DepsFactory, headers, ws};
+use crate::{DepsFactory, headers, watch, ws};
 
 #[derive(Clone)]
 pub(crate) struct AppState {
@@ -36,6 +36,7 @@ pub(crate) fn router(
         app = app.merge(extra);
     }
     app.layer(axum::middleware::from_fn(headers::security_headers))
+        .layer(axum::middleware::from_fn(watch::requests))
 }
 
 async fn index(State(s): State<AppState>) -> Response {

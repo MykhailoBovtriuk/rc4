@@ -1,0 +1,107 @@
+<!doctype html>
+<!-- Made by tools/install-guide/build.mjs from windows.en.md. Edit that file, not this one. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>How to install rc4 on Windows 10 and 11</title>
+<meta name="color-scheme" content="dark" />
+<style>
+body { margin: 0; background: #0d0e11; color: #c9cdd4; font: 400 17px/1.6 Inter, system-ui, sans-serif; }
+main, nav { width: min(46rem, 100% - 2.5rem); margin-inline: auto; }
+nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding-block: 1.25rem; border-bottom: 1px solid #2a2e36; font-size: 0.95rem; }
+main { padding-bottom: 5rem; }
+a { color: #ffb547; }
+h1, h2, b { color: #f2f3f5; }
+h1 { margin: 2.5rem 0 1rem; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.12; letter-spacing: -0.025em; }
+h2 { margin: 3rem 0 0.75rem; font-size: 1.4rem; line-height: 1.25; scroll-margin-top: 1rem; }
+#short + ol { padding-block: 1.25rem; padding-right: 1.25rem; border-radius: 16px; background: #17191e; }
+ol, ul { padding-left: 2.25rem; }
+li { margin-block: 0.6rem; }
+li::marker { color: #ffb547; font-weight: 700; }
+code { padding: 0.1rem 0.35rem; border-radius: 6px; background: #20232a; color: #f2f3f5; font-size: 0.88em; overflow-wrap: anywhere; }
+.save { margin-left: auto; font-weight: 700; }
+@media print { body { background: #fff; color: #000; } h1, h2, b, code { color: #000; } code, #short + ol { background: none; } nav { display: none; } }
+</style>
+</head>
+<body>
+<nav>
+<a href="https://mykhailobovtriuk.github.io/rc4/">rc4 site</a>
+<b aria-current="page">Windows</b>
+<a href="https://mykhailobovtriuk.github.io/rc4/install/rc4-install-mac-en.html">Mac</a>
+<a href="https://mykhailobovtriuk.github.io/rc4/install/rc4-install-windows-uk.html">Українська</a>
+<a href="https://mykhailobovtriuk.github.io/rc4/install/rc4-install-windows-nl.html">Nederlands</a>
+<b aria-current="page">English</b>
+<a class="save" href="rc4-install-windows-en.html" download>Save the guide</a>
+</nav>
+<main>
+<h1>How to install rc4 on Windows 10 and 11</h1>
+<p>Windows warns about rc4 because it has no paid certificate yet. You allow it once. The short plan comes first. If a step is not clear, go to the section named next to it.</p>
+<h2 id="short">In short</h2>
+<ol>
+<li>Download the Windows file from the rc4 site. The browser won't let you? <a href="#w1">Section W1</a>.</li>
+<li>Right-click the file → <b>Properties</b> → tick <b>Unblock</b> → <b>Apply</b> → <b>OK</b>. Not clear? <a href="#w2">Section W2</a>.</li>
+<li>Double-click the file and go through the setup. A blue window appeared? <a href="#w3">Section W3</a>. It mentions Smart App Control? <a href="#w4">Section W4</a>.</li>
+<li>When Windows asks about the network, press <b>Allow</b>. Not clear? <a href="#w5">Section W5</a>.</li>
+<li>Point the phone's camera at the QR code in the rc4 window, then type on the phone the four digits the computer shows. The phone doesn't connect? <a href="#w6">Section W6</a>.</li>
+</ol>
+<h2 id="w1">W1. Download the file</h2>
+<ol>
+<li>On the site press <b>Download for Windows</b>. The 64-bit version fits almost every PC.</li>
+<li>The file is called <code>rc4-windows-x64-setup.exe</code> and lands in the <b>Downloads</b> folder.</li>
+<li>If Edge says the file isn't commonly downloaded, point at the file in the list of downloads and press the three dots <b>…</b></li>
+<li>Press <b>Keep</b>, then <b>Show more</b>, then <b>Keep anyway</b>.</li>
+</ol>
+<p>To see which processor you have, open <b>Settings → System → About</b> and look at <b>System type</b>. ARM-based means the ARM file, 32-bit means the 32-bit file.</p>
+<h2 id="w2">W2. Unblock the file</h2>
+<ol>
+<li>Open <b>File Explorer</b>, the yellow folder on the taskbar.</li>
+<li>Choose <b>Downloads</b> on the left.</li>
+<li>Click <code>rc4-windows-x64-setup.exe</code> with the <b>right</b> mouse button.</li>
+<li>Choose <b>Properties</b>.</li>
+<li>Stay on the first tab, <b>General</b>.</li>
+<li>At the very bottom find the <b>Security</b> line and tick <b>Unblock</b>.</li>
+<li>Press <b>Apply</b>, then <b>OK</b>.</li>
+</ol>
+<p>No Security line? The file is already unblocked, go on with the setup.</p>
+<h2 id="w3">W3. The blue window «Windows protected your PC»</h2>
+<ol>
+<li>Press <b>More info</b>, the small text under the message.</li>
+<li>A <b>Run anyway</b> button appears at the bottom. Press it.</li>
+<li>If Windows asks whether to allow changes to the computer, press <b>Yes</b>.</li>
+<li>Then keep pressing <b>Next</b> and <b>Install</b>, and <b>Finish</b> at the end.</li>
+</ol>
+<h2 id="w4">W4. Smart App Control blocks rc4 (Windows 11 only)</h2>
+<p>This window has no button to run the app anyway. Microsoft allows no exception for a single app, so Smart App Control has to be turned off completely. That weakens the protection against all unknown apps, so decide for yourself.</p>
+<ol>
+<li>Open <b>Start</b>, type <b>Windows Security</b> and open that app.</li>
+<li>Choose <b>App &amp; browser control</b>.</li>
+<li>Press <b>Smart App Control settings</b>.</li>
+<li>Choose <b>Off</b> and confirm.</li>
+<li>Start the rc4 file again.</li>
+</ol>
+<p>On an up-to-date Windows 11 you can turn it back on in the same place. Older versions need Windows to be reinstalled for that. Once it is on, it may block rc4 again.</p>
+<h2 id="w5">W5. Allow the network</h2>
+<p>The phone reaches the computer over your home Wi-Fi, so rc4 doesn't work without this permission.</p>
+<ul>
+<li><b>Windows 11:</b> press <b>Allow</b>.</li>
+<li><b>Windows 10:</b> tick <b>Private networks</b> and press <b>Allow access</b>.</li>
+</ul>
+<p>Pressed Cancel? Then:</p>
+<ol>
+<li>Open <b>Windows Security → Firewall &amp; network protection</b>.</li>
+<li>Press <b>Allow an app through firewall</b>.</li>
+<li>Press <b>Change settings</b>.</li>
+<li>Find <b>rc4</b> and tick the box next to its name and the one in the <b>Private</b> column.</li>
+<li>Press <b>OK</b>.</li>
+</ol>
+<h2 id="w6">W6. The phone doesn't connect</h2>
+<ol>
+<li>Check that the phone and the computer are on the same Wi-Fi. Guest and office networks often stop devices from seeing each other.</li>
+<li>On the computer open <b>Settings → Network &amp; internet</b>, choose your network and set it to <b>Private network</b> (just <b>Private</b> on Windows 10).</li>
+<li>Check the permission from section W5.</li>
+<li>The QR code works for 2 minutes. Too late? Press <b>New code</b>.</li>
+</ol>
+</main>
+</body>
+</html>

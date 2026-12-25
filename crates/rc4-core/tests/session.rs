@@ -692,3 +692,43 @@ async fn pings_alone_do_not_extend_the_session() {
     let (_, close) = phone.send(&mut s, cmd).await;
     assert_eq!(close, Some(CLOSE_UNKNOWN_DEVICE));
 }
+
+static LOGGED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+struct Capture;
+
+impl log::Log for Capture {
+    fn enabled(&self, _: &log::Metadata) -> bool {
+        true
+    }
+    fn log(&self, record: &log::Record) {
+        LOGGED.lock().unwrap().push(record.args().to_string());
+    }
+    fn flush(&self) {}
+}
+
+#[tokio::test]
+async fn a_failing_action_is_logged_once_per_connection() {
+    let _ = log::set_logger(&Capture);
+    log::set_max_level(log::LevelFilter::Info);
+    let env = Env::new(Answer::Auto);
+    let (mut s, mut phone) = paired(&env).await;
+    for _ in 0..3 {
+        env.platform
+            .fail_next(rc4_platform::PlatformError::Permission(
+                "accessibility".into(),
+            ));
+        phone
+            .send(
+                &mut s,
+                r#"{"v":1,"type":"cmd","id":3,"action":"media.prev"}"#,
+            )
+            .await;
+    }
+    let lines = LOGGED.lock().unwrap().clone();
+    let failed: Vec<_> = lines
+        .iter()
+        .filter(|l| l.starts_with("media.prev from") && l.contains("failed"))
+        .collect();
+    assert_eq!(failed.len(), 1, "{lines:#?}");
+}

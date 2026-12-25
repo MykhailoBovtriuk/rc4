@@ -40,7 +40,7 @@ pub fn show() {
             MessageDialogResult::Custom(c) if c == copy => copy_text(&copied),
             MessageDialogResult::Custom(c) if c == open => {
                 if let Some(d) = &dir {
-                    open_folder(d);
+                    let _ = open_folder(d);
                 }
                 return;
             }
@@ -71,13 +71,16 @@ fn copy_text(text: &str) {
     }
 }
 
-fn open_folder(dir: &Path) {
+pub fn open_folder(dir: &Path) -> std::io::Result<()> {
     let opener = if cfg!(windows) {
         "explorer.exe"
     } else {
         "open"
     };
-    let _ = std::process::Command::new(opener).arg(dir).spawn();
+    std::process::Command::new(opener)
+        .arg(dir)
+        .spawn()
+        .map(|_| ())
 }
 
 #[cfg(test)]
