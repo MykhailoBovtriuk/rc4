@@ -72,8 +72,8 @@ export default {
   'and say which desktop you use.': 'і напишіть, яке графічне середовище ви використовуєте.',
   'If something gets in the way': 'Якщо щось заважає',
   "macOS won't open rc4": 'macOS не відкриває rc4',
-  "Apple hasn't notarized rc4 yet. Try to open it once, then go to System Settings, Privacy & Security, and choose Open Anyway. After that rc4 asks for Accessibility access, which it needs to move the pointer and press keys.":
-    'Apple ще не перевірила rc4. Спробуйте відкрити його один раз, потім зайдіть у Системні параметри, розділ «Приватність і безпека», і дозвольте відкрити rc4 (Open Anyway). Після цього rc4 попросить доступ у розділі «Доступність» (Accessibility): він потрібен, щоб рухати курсор і натискати клавіші.',
+  "Apple hasn't notarized rc4 yet, so macOS 15 and later block it twice: first the downloaded file, then rc4 itself. Each time try to open it, press Done, then go to System Settings, Privacy & Security, and choose Open Anyway. After that rc4 asks for Accessibility access, which it needs to move the pointer and press keys.":
+    'Apple ще не перевірила rc4, тому macOS 15 і новіші блокують його двічі: спершу скачаний файл, потім сам rc4. Щоразу спробуйте відкрити, натисніть Done, потім зайдіть у Системні параметри, розділ «Приватність і безпека», і натисніть Open Anyway. Після цього rc4 попросить доступ у розділі «Доступність» (Accessibility): він потрібен, щоб рухати курсор і натискати клавіші.',
   'Windows says it protected your PC': 'Windows пише, що захистила ваш ПК',
   "The installer isn't signed yet. Choose More info, then Run anyway. When the firewall asks, allow private networks so the phone can reach the computer.":
     "Інсталятор ще не підписаний. Відкрийте докладнішу інформацію (More info) і все одно запустіть його (Run anyway). Коли запитає брандмауер, дозвольте приватні мережі, щоб телефон міг зв'язатися з комп'ютером.",
@@ -109,6 +109,10 @@ export default {
   'Version {version}.': 'Версія {version}.',
   'Or in Terminal, without the «Open Anyway» step': 'Або в Terminal, без кроку «Open Anyway»',
   'Copy': 'Копіювати',
+  'Installation guide': 'Інструкція зі встановлення',
+  'It downloads together with rc4.': 'Вона скачується разом із rc4.',
+  'Installation guide for Mac': 'Інструкція зі встановлення на Mac',
+  'Installation guide for Windows': 'Інструкція зі встановлення на Windows',
   'Copied': 'Скопійовано',
   'Select and copy': 'Виділіть і скопіюйте',
   'Open Privacy & Security': 'Відкрити «Приватність і безпека»',

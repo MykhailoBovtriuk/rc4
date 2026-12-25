@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- Made by tools/install-guide/build.mjs from mac.nl.md. Edit that file, not this one. -->
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>rc4 installeren op een Mac</title>
+<meta name="color-scheme" content="dark" />
+<style>
+body { margin: 0; background: #0d0e11; color: #c9cdd4; font: 400 17px/1.6 Inter, system-ui, sans-serif; }
+main, nav { width: min(46rem, 100% - 2.5rem); margin-inline: auto; }
+nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding-block: 1.25rem; border-bottom: 1px solid #2a2e36; font-size: 0.95rem; }
+main { padding-bottom: 5rem; }
+a { color: #ffb547; }
+h1, h2, b { color: #f2f3f5; }
+h1 { margin: 2.5rem 0 1rem; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.12; letter-spacing: -0.025em; }
+h2 { margin: 3rem 0 0.75rem; font-size: 1.4rem; line-height: 1.25; scroll-margin-top: 1rem; }
+#short + ol { padding-block: 1.25rem; padding-right: 1.25rem; border-radius: 16px; background: #17191e; }
+ol, ul { padding-left: 2.25rem; }
+li { margin-block: 0.6rem; }
+li::marker { color: #ffb547; font-weight: 700; }
+code { padding: 0.1rem 0.35rem; border-radius: 6px; background: #20232a; color: #f2f3f5; font-size: 0.88em; overflow-wrap: anywhere; }
+.save { margin-left: auto; font-weight: 700; }
+@media print { body { background: #fff; color: #000; } h1, h2, b, code { color: #000; } code, #short + ol { background: none; } nav { display: none; } }
+</style>
+</head>
+<body>
+<nav>
+<a href="https://mykhailobovtriuk.github.io/rc4/">rc4-site</a>
+<a href="https://mykhailobovtriuk.github.io/rc4/install/rc4-install-windows-nl.html">Windows</a>
+<b aria-current="page">Mac</b>
+<a href="https://mykhailobovtriuk.github.io/rc4/install/rc4-install-mac-uk.html">Українська</a>
+<b aria-current="page">Nederlands</b>
+<a href="https://mykhailobovtriuk.github.io/rc4/install/rc4-install-mac-en.html">English</a>
+<a class="save" href="rc4-install-mac-nl.html" download>Handleiding opslaan</a>
+</nav>
+<main>
+<h1>rc4 installeren op een Mac</h1>
+<p>macOS waarschuwt voor rc4 omdat het nog geen betaald certificaat heeft. Op macOS 15 en nieuwer sta je het twee keer toe: eerst het gedownloade bestand, dan rc4 zelf. Eerst komt het korte plan. Is een stap niet duidelijk, ga dan naar het deel dat ernaast staat.</p>
+<h2 id="short">In het kort</h2>
+<ol>
+<li>Download het bestand voor Mac van de rc4-site. Weet je niet of je Apple Silicon of Intel nodig hebt? <a href="#m1">Deel M1</a>.</li>
+<li>Dubbelklik op het gedownloade bestand. Blokkeert de Mac het, klik dan op <b>Done</b> (Gereed), niet op <b>Move to Trash</b>.</li>
+<li>Open <b>System Settings → Privacy &amp; Security</b> (Systeeminstellingen → Privacy en beveiliging), scrol helemaal naar beneden en klik op <b>Open Anyway</b> (Open toch). Niet duidelijk? <a href="#m3">Deel M3</a>.</li>
+<li>Sleep rc4 naar de map <b>Applications</b> (Apps). Niet duidelijk? <a href="#m2">Deel M2</a>.</li>
+<li>Open rc4 vanuit <b>Applications</b>. De Mac blokkeert ook rc4 zelf: klik op <b>Done</b> en herhaal stap 3. Heb je macOS 13 of 14? <a href="#m4">Deel M4</a>.</li>
+<li>Zet rc4 aan bij <b>Accessibility</b> (Toegankelijkheid). Niet duidelijk? <a href="#m5">Deel M5</a>.</li>
+<li>Richt de camera van de telefoon op de QR-code in het rc4-venster en typ op de telefoon de vier cijfers die de Mac toont. Maakt de telefoon geen verbinding? <a href="#m6">Deel M6</a>.</li>
+</ol>
+<h2 id="m1">M1. Het bestand kiezen en downloaden</h2>
+<ol>
+<li>Klik op de appel linksboven op het scherm.</li>
+<li>Kies <b>About This Mac</b> (Over deze Mac).</li>
+<li>Staat er <b>Chip: Apple M…</b>? Download <b>Apple Silicon</b>. Staat er <b>Processor: Intel</b>? Download <b>Intel</b>.</li>
+<li>In hetzelfde venster staat de versie van macOS. Je hebt 13 of nieuwer nodig.</li>
+</ol>
+<h2 id="m2">M2. rc4 naar Applications verplaatsen</h2>
+<ol>
+<li>Open <b>Finder</b> en kies links <b>Downloads</b>.</li>
+<li>Dubbelklik op <code>rc4-macos-arm64.dmg</code> (op Intel is het <code>rc4-macos-x64.dmg</code>).</li>
+<li>Zegt de Mac dat het bestand is geblokkeerd? Klik op <b>Done</b>, sta het bestand toe zoals in deel M3 en kom hier terug.</li>
+<li>Sleep in het venster dat opent het <b>rc4</b>-symbool naar de map <b>Applications</b>.</li>
+<li>Sluit dat venster. Open rc4 voortaan alleen vanuit de map <b>Applications</b>.</li>
+</ol>
+<h2 id="m3">M3. Openen toestaan (macOS 15 en nieuwer)</h2>
+<p>De Mac blokkeert twee keer: eerst het gedownloade <code>.dmg</code>-bestand, daarna rc4 zelf. Doorloop deze stappen dus twee keer.</p>
+<ol>
+<li>Dubbelklik op wat je wilt openen: het <code>.dmg</code>-bestand in <b>Downloads</b> of <b>rc4</b> in <b>Applications</b>.</li>
+<li>De Mac meldt dat het niet kan worden gecontroleerd. Klik op <b>Done</b>. Klik niet op <b>Move to Trash</b>, want dan wordt het bestand verwijderd.</li>
+<li>Klik op de appel linksboven → <b>System Settings</b> (Systeeminstellingen).</li>
+<li>Kies links <b>Privacy &amp; Security</b> (Privacy en beveiliging). Dat staat verder naar beneden, na <b>Lock Screen</b>.</li>
+<li>Scrol rechts helemaal naar beneden, tot het kopje <b>Security</b> (Beveiliging).</li>
+<li>Zoek de melding over het bestand of over rc4.app, bijvoorbeeld <b>“rc4-macos-arm64.dmg” was blocked to protect your Mac</b>. Klik ernaast op <b>Open Anyway</b> (Open toch).</li>
+<li>Bevestig nog een keer als de Mac dat vraagt en voer het wachtwoord in waarmee je op de Mac inlogt.</li>
+</ol>
+<p>De instelling <b>Allow applications from</b> boven die melding hoef je niet te veranderen.</p>
+<p>Geen knop Open Anyway? Die verschijnt pas nadat je het bestand hebt proberen te openen en verdwijnt na ongeveer een uur. Open het bestand of rc4 opnieuw en ga terug naar de instellingen.</p>
+<h2 id="m4">M4. Openen toestaan (macOS 13 en 14)</h2>
+<ol>
+<li>Klik in <b>Applications</b> met de rechter muisknop op <b>rc4</b>, of houd <b>Control</b> ingedrukt en klik.</li>
+<li>Kies <b>Open</b>.</li>
+<li>Klik in de waarschuwing nog een keer op <b>Open</b>.</li>
+</ol>
+<h2 id="m5">M5. Bediening toestaan</h2>
+<p>Zonder deze toestemming kan de telefoon de aanwijzer niet bewegen en geen toetsen indrukken.</p>
+<ol>
+<li>Klik in het rc4-venster naast <b>Accessibility</b> op <b>Open Settings</b>. Staat er al <b>Granted</b>? Ga naar stap 4.</li>
+<li>Er opent een lijst met de tekst <b>Allow the applications below to control your computer</b>. Zet de schakelaar naast <b>rc4</b> aan.</li>
+<li>Voer het wachtwoord van je Mac in als erom wordt gevraagd.</li>
+<li>Ga terug naar het rc4-venster en klik op <b>Next</b>. De QR-code verschijnt.</li>
+<li>Vraagt de Mac naar apparaten op het lokale netwerk of inkomende verbindingen, klik dan op <b>Allow</b> (Sta toe).</li>
+</ol>
+<p>Ging de lijst niet vanzelf open? Ga naar <b>System Settings → Privacy &amp; Security → Accessibility</b>. Links in het menu staat nog een onderdeel dat ook <b>Accessibility</b> heet. Dat is niet het goede.</p>
+<p>Staat rc4 al aan, maar vraagt het er nog steeds om? Zet de schakelaar uit en weer aan.</p>
+<p>De toestemming <b>Screen Recording</b> is niet verplicht.</p>
+<h2 id="m6">M6. De telefoon maakt geen verbinding</h2>
+<ol>
+<li>Controleer of de telefoon en de Mac op dezelfde wifi zitten. Op gast- en kantoornetwerken kunnen apparaten elkaar vaak niet zien.</li>
+<li>Open <b>System Settings → Privacy &amp; Security → Local Network</b>. Staat rc4 in de lijst, zet het dan aan.</li>
+<li>Open <b>System Settings → Network → Firewall</b>. Staat die aan, klik dan op <b>Options</b> en sta inkomende verbindingen voor rc4 toe.</li>
+<li>De QR-code werkt 2 minuten. Te laat? Klik op <b>New code</b> (Nieuwe code).</li>
+</ol>
+</main>
+</body>
+</html>

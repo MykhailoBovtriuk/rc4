@@ -72,8 +72,8 @@ export default {
   'and say which desktop you use.': 'en vertel welke desktopomgeving je gebruikt.',
   'If something gets in the way': 'Als er iets niet lukt',
   "macOS won't open rc4": 'macOS opent rc4 niet',
-  "Apple hasn't notarized rc4 yet. Try to open it once, then go to System Settings, Privacy & Security, and choose Open Anyway. After that rc4 asks for Accessibility access, which it needs to move the pointer and press keys.":
-    'rc4 is nog niet door Apple gecontroleerd. Probeer het één keer te openen, ga dan naar Systeeminstellingen, Privacy en beveiliging, en sta toe dat rc4 toch wordt geopend (Open Anyway). Daarna vraagt rc4 om toegang bij Toegankelijkheid. Die is nodig om de aanwijzer te bewegen en toetsen in te drukken.',
+  "Apple hasn't notarized rc4 yet, so macOS 15 and later block it twice: first the downloaded file, then rc4 itself. Each time try to open it, press Done, then go to System Settings, Privacy & Security, and choose Open Anyway. After that rc4 asks for Accessibility access, which it needs to move the pointer and press keys.":
+    'rc4 is nog niet door Apple gecontroleerd, dus macOS 15 en nieuwer blokkeert het twee keer: eerst het gedownloade bestand, dan rc4 zelf. Probeer het telkens te openen, klik op Done, ga dan naar Systeeminstellingen, Privacy en beveiliging, en klik op Open Anyway. Daarna vraagt rc4 om toegang bij Toegankelijkheid. Die is nodig om de aanwijzer te bewegen en toetsen in te drukken.',
   'Windows says it protected your PC': 'Windows meldt dat je pc is beschermd',
   "The installer isn't signed yet. Choose More info, then Run anyway. When the firewall asks, allow private networks so the phone can reach the computer.":
     'Het installatieprogramma is nog niet ondertekend. Vraag meer informatie op (More info) en voer het toch uit (Run anyway). Sta privénetwerken toe als de firewall erom vraagt, zodat de telefoon de computer kan bereiken.',
@@ -109,6 +109,10 @@ export default {
   'Version {version}.': 'Versie {version}.',
   'Or in Terminal, without the «Open Anyway» step': 'Of in Terminal, zonder de stap «Open Anyway»',
   'Copy': 'Kopiëren',
+  'Installation guide': 'Installatiehandleiding',
+  'It downloads together with rc4.': 'Die wordt samen met rc4 gedownload.',
+  'Installation guide for Mac': 'Installatiehandleiding voor Mac',
+  'Installation guide for Windows': 'Installatiehandleiding voor Windows',
   'Copied': 'Gekopieerd',
   'Select and copy': 'Selecteer en kopieer',
   'Open Privacy & Security': 'Open Privacy en beveiliging',

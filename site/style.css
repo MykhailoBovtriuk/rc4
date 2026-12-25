@@ -108,6 +108,7 @@ h3 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.01em; }
 .file.yours { background: var(--accent); color: var(--on-accent); }
 .file.yours span { color: inherit; }
 
+.guide { width: fit-content; padding-block: 0.4rem; font-weight: 600; }
 .systems > div { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .term-title { margin-top: 0.75rem; color: var(--muted); font-size: 0.9rem; }
 .term { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.5rem 0.5rem 1rem; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); }

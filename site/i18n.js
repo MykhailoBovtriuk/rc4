@@ -8,6 +8,9 @@ const ATTRIBUTES = ['alt', 'aria-label', 'data-alt', 'content'];
 
 let language = 'en';
 
+/** The language the page shows now: 'uk', 'nl' or 'en'. */
+export const currentLanguage = () => language;
+
 export function t(english, values = {}) {
   const text = LANGUAGES[language][english] ?? english;
   return text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
