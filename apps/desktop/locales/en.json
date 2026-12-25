@@ -85,6 +85,7 @@
   "crashCopy": "Copy",
   "crashOpenLogs": "Open log folder",
   "crashClose": "Close",
+  "logs": "Logs",
   "version": "Version",
   "updateAvailable": "Version {version} is available",
   "updateHint": "You have {current}. rc4 downloads the new one, installs it and restarts.",

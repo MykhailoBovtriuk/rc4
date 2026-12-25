@@ -10,6 +10,7 @@ const base: Status = {
   update: null,
   os: 'macos',
   address: 'rc4-desk.local:47800',
+  logPath: '/Users/me/Library/Logs/rc4/rc4.log',
   pair: null,
   devices: [],
   paused: false,

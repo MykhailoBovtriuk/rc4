@@ -42,6 +42,17 @@ export function General({ s, t, api, refresh }: Props) {
           {s.version}
         </span>
       </div>
+      <div class="kv logs">
+        <span class="text">
+          <span>{t.logs}</span>
+          <span class="path" data-testid="log-path">
+            {s.logPath}
+          </span>
+        </span>
+        <button class="btn" onClick={() => void api.openLogs()}>
+          {t.crashOpenLogs}
+        </button>
+      </div>
     </div>
   );
 }

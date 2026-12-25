@@ -1,4 +1,4 @@
-//! The start-up log: plain lines in a file the person can find and send, even when no window
+//! The log: plain lines in a file the person can find and send, even when no window
 //! ever opened.
 
 use std::io::Write as _;

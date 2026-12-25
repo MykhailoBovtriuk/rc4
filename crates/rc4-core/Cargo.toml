@@ -14,6 +14,7 @@ workspace = true
 [dependencies]
 base64 = "0.23.1"
 getrandom = "0.4"
+log.workspace = true
 rc4-crypto = { path = "../rc4-crypto" }
 rc4-platform = { path = "../rc4-platform" }
 rc4-proto = { path = "../rc4-proto" }

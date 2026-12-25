@@ -34,11 +34,14 @@ pub fn apply_autostart(app: &AppHandle, on: bool) {
         return;
     }
     let launcher = app.autolaunch();
-    let _ = if on {
+    let done = if on {
         launcher.enable()
     } else {
         launcher.disable()
     };
+    if let Err(e) = done {
+        crate::crash::note(&format!("start at login (on: {on}): {e}"));
+    }
 }
 
 pub fn notify(app: &AppHandle, body: &str) {
@@ -88,6 +91,7 @@ fn open_window_here(app: &AppHandle, label: &str, url: &str, title: &str, size: 
         .build();
     match built {
         Ok(w) => {
+            crate::crash::note(&format!("window «{label}» opened"));
             let _ = w.set_focus();
         }
         // Without the web view (WebView2 on Windows) no window can open, and the person would

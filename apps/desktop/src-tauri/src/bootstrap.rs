@@ -85,16 +85,20 @@ fn platform_off_ui_thread() -> Result<Arc<dyn Platform>, Box<dyn std::error::Err
     Ok(built)
 }
 
-pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
-    let dir = data_dir()?;
-    std::fs::create_dir_all(&dir).map_err(|source| AgentError::DataDir {
-        path: dir.clone(),
-        source,
-    })?;
-    let settings_path = dir.join("settings.json");
-    let update_memory = dir.join("update.json");
-    let settings = Settings::load(&settings_path);
-    app.manage(Shared {
+/// Returns whether the previous run ended without quitting.
+pub fn began() -> bool {
+    data_dir().is_ok_and(|dir| crate::crash::running::begin(&dir))
+}
+
+/// rc4 is quitting on purpose; the next start must not call it a crash.
+pub fn ended() {
+    if let Ok(dir) = data_dir() {
+        crate::crash::running::end(&dir);
+    }
+}
+
+fn shared(settings: Settings, settings_path: PathBuf, update_memory: PathBuf) -> Shared {
+    Shared {
         agent: OnceLock::new(),
         settings_path,
         settings: Mutex::new(settings),
@@ -108,7 +112,23 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         update_progress: Mutex::default(),
         update_memory,
         update_wake: tokio::sync::Notify::new(),
-    });
+    }
+}
+
+pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = data_dir()?;
+    std::fs::create_dir_all(&dir).map_err(|source| AgentError::DataDir {
+        path: dir.clone(),
+        source,
+    })?;
+    if began() {
+        crate::crash::note(
+            "the previous run did not quit normally: a crash, a forced quit or the computer went off",
+        );
+    }
+    let settings_path = dir.join("settings.json");
+    let settings = Settings::load(&settings_path);
+    app.manage(shared(settings, settings_path, dir.join("update.json")));
     let cfg = AgentConfig {
         extra_routes: if fake_platform().is_some() {
             debug_routes(app)
@@ -122,8 +142,12 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         )
     };
     let agent = Arc::new(tauri::async_runtime::block_on(Agent::start(cfg))?);
-    crate::crash::note(&format!("serving on port {}", agent.port()));
     announce(app, &agent);
+    crate::crash::note(&format!(
+        "serving at {} ({})",
+        address(&app.state::<Shared>(), &agent),
+        agent.lan_urls().join(", ")
+    ));
     agent.set_natural_scroll(settings.natural_scroll);
     agent.set_language(settings.language);
     let first_run = agent.devices().is_empty();
@@ -131,7 +155,9 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     theme::apply_choice(app);
     tauri::async_runtime::spawn(theme::follow_system(app.clone()));
     tauri::async_runtime::spawn(async move {
-        let _ = agent.run_until(std::future::pending()).await;
+        if let Err(e) = agent.run_until(std::future::pending()).await {
+            crate::crash::note(&format!("the server stopped, phones cannot connect: {e}"));
+        }
     });
 
     tray_menu::build_tray(app)?;

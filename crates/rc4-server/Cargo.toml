@@ -15,6 +15,7 @@ workspace = true
 axum = { version = "0.8.9", features = ["ws"] }
 futures-util = "0.3.34"
 if-addrs = "0.16"
+log.workspace = true
 rc4-core = { path = "../rc4-core" }
 rc4-crypto = { path = "../rc4-crypto" }
 rc4-platform = { path = "../rc4-platform" }
